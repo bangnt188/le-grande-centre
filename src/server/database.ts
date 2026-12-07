@@ -16,7 +16,8 @@ export async function withTransaction<T>(actorId: string, work: (client: PoolCli
   try {
     client=await pool.connect();
     await client.query("BEGIN; SET LOCAL ROLE leasing_runtime");
-    await client.query("SELECT set_config('app.actor_id',$1,true)", [actorId]);
+    // Lease dates and form validation use Vietnam calendar days, not the host's timezone.
+    await client.query("SELECT set_config('app.actor_id',$1,true),set_config('TimeZone','Asia/Ho_Chi_Minh',true)", [actorId]);
     const result = await work(client);
     await client.query("COMMIT");
     return result;

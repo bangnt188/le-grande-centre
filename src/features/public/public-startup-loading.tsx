@@ -6,7 +6,7 @@ import { LoadingScreen } from "@mall/ui";
 type StartupContent = { logoUrl: string | null };
 const StartupContext = createContext<((content: StartupContent) => void) | null>(null);
 
-/** The shell renders before the public data, and persists across client navigation. */
+/** The prebuilt shell persists across client navigation while public data loads separately. */
 export function PublicStartupLoading({ children }: { children: ReactNode }) {
   const [content, setContent] = useState<StartupContent | null>(null);
   const [ready, setReady] = useState(false);
@@ -53,12 +53,12 @@ export function PublicStartupLoading({ children }: { children: ReactNode }) {
         skipLabel="Vào thẳng website"
       />
     </div>
-    <noscript><style>{"[data-ui-loading-screen]{display:none!important}div[hidden]:has(> [data-public-startup-content]){display:contents!important}"}</style></noscript>
+    <noscript><style>{"[data-ui-loading-screen]{display:none!important}"}</style></noscript>
     {children}
   </StartupContext.Provider>;
 }
 
-/** Only a resolved public-data subtree can release the initial shell. */
+/** Loaded data or an actionable error releases the initial shell. */
 export function PublicStartupContentReady({ logoUrl }: StartupContent) {
   const signalReady = useContext(StartupContext);
   useEffect(() => {

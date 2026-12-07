@@ -1,6 +1,6 @@
 # Deployment architecture and runbook
 
-Cập nhật theo xác nhận owner và source checkout ngày **19/10/2026**. Đây là nguồn chuẩn cho target triển khai hiện tại của repository.
+Cập nhật trạng thái triển khai và bằng chứng ngày **07/12/2026**; các release trước bên dưới là lịch sử. Đây là nguồn chuẩn cho target triển khai hiện tại của repository.
 
 ## Quyết định kiến trúc
 
@@ -8,7 +8,7 @@ Owner xác nhận source của dự án này **không được triển khai trê
 
 | Thành phần | Target hiện tại | Cấu hình và ranh giới |
 | --- | --- | --- |
-| Website SSR/API | Cloudflare Worker `le-grande-centre-stage2` | `wrangler.jsonc`; URL `https://le-grande-centre-stage2.nguyenbang-skyone.workers.dev`; giữ `SEO_INDEXABLE=false` |
+| Website SSR/API | Cloudflare Worker `le-grande-centre-stage2` | `wrangler.jsonc`; custom domains `https://legrandecentre.vn` và `https://www.legrandecentre.vn`; workers.dev/previews disabled; giữ `SEO_INDEXABLE=false` |
 | Website database | Worker đọc runtime secret `DATABASE_URL`, hiện trỏ Neon `production` (`br-tiny-butterfly-b3uuw92p`) | Secret được cấp từ `.env.local` đã xác minh branch ID; không lưu credential trong source hoặc log |
 | Auth và media | Wrangler bind R2 `mall-documents` và `mall-assets`; Auth/function endpoint lấy từ runtime config/secrets | Các binding R2 có tên bucket dùng chung; target Neon Auth/function hiện tại cần kiểm tra ở deployment, không suy ra từ nhãn stage2 |
 | Notification relay | Render bot service | DB/queue riêng; Worker gửi source outbox tới Render. Không có external/Vercel cron target |
@@ -31,21 +31,38 @@ npm run build:cloudflare && opennextjs-cloudflare deploy
 
 `PUBLIC_BUILD_ORIGIN` mặc định gọi public API của Worker stage2. `scripts/public-build-env.mjs` chỉ giữ public projection đã validate và đưa snapshot đó vào prerender; không lấy DB credentials làm dữ liệu build. Với target Worker stage2, kiểm tra endpoint và nội dung stage2 trước build. Nếu kiến trúc có thêm Worker production trong tương lai, phải quyết định riêng public projection origin và runtime DB trước khi sửa cấu hình; không đổi target bằng suy luận từ hostname.
 
-Local `.env.local` dùng Neon `production` và lệnh migration nạp trực tiếp file đó. Ngày 19/10/2026, `DATABASE_URL` và `DATABASE_URL_UNPOOLED` đã được xác nhận cùng vào branch production; migration 014/015 và seed plan đã chạy thành công ở đó. Migration 016 bổ sung mã tra cứu admin vẫn chưa áp dụng; source mới chỉ được phát hành sau khi migration này chạy trên đúng runtime DB đã xác minh. Build/deploy không áp migration nghiệp vụ Neon; OpenNext có bước schema riêng cho D1 tag-cache như mô tả bên dưới.
+Local `.env.local` dùng Neon `production` và lệnh migration nạp trực tiếp file đó. Kiểm tra chỉ đọc ngày25/10/2026 xác nhận branch `br-tiny-butterfly-b3uuw92p`, ledger001–018 khớp checksum và không pending. Build/deploy không áp migration nghiệp vụ Neon; OpenNext có bước schema riêng cho D1 tag-cache như mô tả bên dưới.
 
 Secrets DB/Auth/media/API được cấp ở đúng runtime secret store, không đặt trong `NEXT_PUBLIC_*`, source, log hoặc build artifact. `.env.local` là operator config cho production: không ghi đè bằng biến tải từ host khác và không dùng để tạo dữ liệu thử. `stage2` không tự chứng minh mức cô lập của database/Auth/storage; xác minh từng binding và secret target trước khi chạy thao tác có side effect.
 
 ## Notification boundary
 
-Sau201 từ contact đã commit, Worker dispatch qua `ctx.waitUntil` và OpenNext self-binding; form không chờ network. Cron `*/15 * * * *` phục hồi outbox mất wake/lease hết hạn, không polling mỗi phút. Giữ stable idempotency key, fencing theo channel và payload khi lỗi. Website workers.dev hostname phải tiếp tục phục vụ như trước release 21/10/2026 (`workers_dev:true`, previews vẫn disabled); ingress webhook của Render bot vẫn đóng và không thêm domain route, cron vẫn hoạt động. Không đổi Neon Auth/DNS hoặc thêm external/Vercel cron. Xem [notification architecture](notification-architecture.md).
+Sau201 từ contact đã commit, Worker dispatch qua `ctx.waitUntil` và OpenNext self-binding; form không chờ network. Cron phục hồi outbox mất wake/lease hết hạn hiện đang tắt để tránh truy cập Neon định kỳ. Khi bật lại, dùng lịch mỗi60phút (`0 * * * *`); trong thời gian tắt, job lỗi chỉ được thử lại khi có một lần dispatch khác. Giữ stable idempotency key, fencing theo channel và payload khi lỗi. Website hiện phục vụ qua hai custom domains đã xác minh ngày25/10/2026; giữ `workers_dev:false` và previews disabled, không tự mở lại hostname cũ. Ingress webhook của Render bot vẫn đóng. Không đổi Auth secrets/DNS hoặc thêm external/Vercel cron. Xem [notification architecture](notification-architecture.md).
 
 ## Trình tự phát hành và bằng chứng
 
 1. Kiểm tra `git status`, branch/commit và các gitlink private `packages/ui`, `packages/backend`; chỉ phát hành source đã được chọn rõ ràng.
 2. Xác nhận target Worker cùng `wrangler.jsonc`, đặc biệt runtime `DATABASE_URL` và Auth/function secrets, noindex, buckets, D1/DO bindings và scheduled trigger. Không chỉnh bindings theo phỏng đoán.
-3. Kiểm tra public build origin và public projection. Production đã có migration 014/015; migration 016 phải được áp dụng riêng trước khi phát hành source dùng mã tra cứu admin. Nếu runtime target đổi, xác minh branch trước khi phát hành. Không chạy migration nghiệp vụ Neon từ build hoặc deploy.
+3. Kiểm tra public build origin và public projection. Đối chiếu migration ledger trên đúng runtime DB đã xác minh; bằng chứng ngày25/10 có001–018, không pending. Nếu runtime target đổi, xác minh branch trước khi phát hành. Không chạy migration nghiệp vụ Neon từ build hoặc deploy.
 4. Chạy `npm run deploy` khi đã chủ định cập nhật Worker stage2. Nếu chỉ cần build, dùng `npm run build:cloudflare`.
 5. Trong Cloudflare deployment details, đối chiếu source/version và trạng thái `Ready`; sau đó kiểm tra homepage, public API và route smoke phù hợp trên Worker URL. Ghi DB branch và side effects đã kiểm tra. Không dùng HTTP `Server` header của một hostname khác làm release proof.
+
+## Release evidence — 07/12/2026
+
+- Worker trả 308 từ `www.` và `http://` về `NEXT_PUBLIC_SITE_URL` (`src/server/canonical-redirect.ts`). Sitemap chỉ liệt kê 5 trang chính; trang slot vẫn index được qua canonical.
+- URL không khớp route Next nào (bot quét, mã slot không có trong `BROCHURE_UNITS`) nhận `/_not-found` prerender tĩnh, status 404, `no-store`, do `public-shell.mjs` phục vụ, không khởi động Next SSR. `/_next/`, `/admin`, `/api` và route Next khác vẫn đi qua Worker. Slot ID cố định theo migration (admin chỉ tạo version), `dynamicParams=false`, nên không có trang slot mới cần SSR sau build.
+- `wrangler tail` live: 404 trước 258–786 ms CPU khi isolate lạnh, sau 0–2 ms; trang public 0–1 ms; `/admin/` lạnh vẫn khoảng 350–750 ms. GraphQL Analytics 30 ngày trước release không có invocation vượt CPU; p99 CPU 450–700 ms/ngày.
+- Version `02e3ce2b-492f-41bf-b1b2-e3d8d3650d69`, 100% traffic. API trước/sau: workers.dev và previews disabled, apex/www vẫn gắn Worker. Không migration hoặc mutation business DB.
+
+## Release evidence — 25/10/2026
+
+- Owner duyệt phát hành toàn bộ checkout đã kiểm thử trên source nền `9395672dd0e1a604428f8278e2a1ba8a425e3c6d`; không tạo commit/push trong lần này. Bốn bản sửa: role guard website settings, timezone transaction Việt Nam, race GET media sau delete và khóa form login trước hydration. Kết quả test/giới hạn phạm vi ở [nghiệm thu admin](admin-data-contract.md#nghiệm-thu-chức-năng-khắc-nghiệt-2425102026).
+- Build/TypeScript pass; scan1762artifact files với13giá trị credential local không khớp. Deploy chính artifact đã kiểm bằng `npx opennextjs-cloudflare deploy`, không build lại: version `95ad6a4a-a9ca-47b6-ae9c-0ad3a5edde74`, deployment `b6071dd6-5385-470e-a18a-afaeefd4e2b6`, lúc06:00:27UTC,100%traffic. Upload4static assets, populate13R2 incremental-cache entries và D1 tag-cache init idempotent; không migration hoặc mutation business DB.
+- Cloudflare API trước/sau xác nhận hai custom domains apex/www đã gắn Worker; workers.dev và preview URLs đều disabled. `wrangler.jsonc` đã đồng bộ `workers_dev:false` theo live. Hostname workers.dev404 là chủ định; không dùng hướng dẫn bật ingress của release21/10 để ghi đè trạng thái mới. Không đổi DNS/custom-domain bindings, runtime secrets hoặc billing.
+- Cold/no-JavaScript login trên Chrome1366/390px pass: nativePOST, controls khóa trước hydration và dùng được sau hydration. Neon Auth thiếu trusted origins cho custom domains gây `INVALID_ORIGIN`; đã thêm đúng apex/www vào project `wispy-sunset-10596642`, branch `br-tiny-butterfly-b3uuw92p`, giữ origins cũ. PublicJWKS xác nhận Worker dùng đúng provider; sau sửa, synthetic invalid login trả401 trên cả hai domain, untrustedOrigin vẫn403. Không bỏ kiểm tra origin hoặc dùng credential root cũ.
+- **Production chưa được chứng nhận ổn định:** quét trang slot phát hiện503/body rỗng. Lượt25GET độc lập Chrome có7response503; đối chiếu `cf-ray` với live Worker trace xác nhận cả7 `exceededCpu` / `Worker exceeded CPU time limit.` Đây là giới hạn thực thi, không phải chỉ latency. OAuth operator không có quyền đọc billing (403); `usage_model:standard` không chứng minh gói đã trả phí. Phải xác nhận/nâng hạn mức CPU hợp lệ trước khi chạy lại acceptance, không thêm retry để che lỗi hoặc tự mua gói.
+- Theo [Cloudflare CPU limits](https://developers.cloudflare.com/workers/platform/limits/#cpu-time), Free giới hạn10ms/request; Paid mặc định30s và cho cấu hình CPU ceiling. [Workers Paid](https://developers.cloudflare.com/workers/platform/pricing/) tối thiểu5USD/tháng/account, có phí vượt phần bao gồm. Owner đã chọn **Chưa thay đổi gói** ngày25/10: giữ billing/CPU config hiện tại, gate ổn định production còn mở. Không tự mua gói, đổi source sang host khác hoặc giảm phạm vi nghiệp vụ để vượt quota.
+- Password root đã dùng trong lượt phát hiện nativeGET cần được đổi riêng qua operator local file; chưa xác nhận hoàn tất. Chưa kiểm positive login/read-only admin live với mật khẩu mới; chưa thực hiện live media/customer mutations hoặc chứng minh notification/mailbox delivery. Xem incident và các gate còn mở trong nghiệm thu admin.
 
 ## Release evidence — 19/10/2026
 

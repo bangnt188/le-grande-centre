@@ -1,12 +1,12 @@
 "use client";
 
-import { useWebsiteSettings, WebsiteLeasingPhones } from "./website-settings";
+import { usePublicLeasing, useWebsiteSettings, WebsiteLeasingPhones } from "./website-settings";
 import { telephoneHref } from "@/shared/admin/website-defaults";
 import { ContactForm } from "@/features/contact/contact-form";
-import type { LeasingUnit } from "./leasing-model";
 import styles from "./project-contact.module.css";
 
-export function ProjectContact({ units }: { units: readonly LeasingUnit[] }) {
+export function ProjectContact() {
+  const { units } = usePublicLeasing();
   const { settings } = useWebsiteSettings();
   return <section className={styles.contact}><div className={styles.information}><h1>Thông tin rõ ràng.<br/><em>Trao đổi thực tế.</em></h1><dl className={styles.contactList}>
     <div><dt>Hotline cho thuê</dt><dd><WebsiteLeasingPhones/></dd></div>

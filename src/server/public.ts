@@ -1,16 +1,13 @@
 import "server-only";
-import { cache } from "react";
 import { unstable_cache, revalidateTag } from "next/cache";
-import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { parsePublicWebsite } from "../shared/public/parse-website";
 import d1NextTagCache from "@opennextjs/cloudflare/overrides/tag-cache/d1-next-tag-cache";
 import type { PublicWebsite, ContactSubmission } from "../shared/public/contracts";
 import { withTransaction, WorkspaceError } from "./database";
-import { readPublicWebsiteData } from "./public-data";
+import { PUBLIC_WEBSITE_CACHE_TAG, readPublicWebsiteData } from "./public-data";
 import { parseContactInput } from "./contact-input";
 import { contactNotificationText } from "./contact-notifications";
-
-export const PUBLIC_WEBSITE_CACHE_TAG = "public-website";
+import { armNotificationWake, lockNotificationWake } from "./notification-wake";
 
 export async function invalidatePublicWebsite(): Promise<void> {
  revalidateTag(PUBLIC_WEBSITE_CACHE_TAG, { expire: 0 });
@@ -23,31 +20,24 @@ export async function invalidatePublicWebsite(): Promise<void> {
 }
 
 const readCachedWebsite = unstable_cache(
- async (_databaseScope: string): Promise<PublicWebsite> => {
-  if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) {
-   const snapshot = process.env.LE_GRANDE_BUILD_PUBLIC_WEBSITE;
-   if (!snapshot) throw new Error("Public prerender data is missing. Build through npm run build:cloudflare.");
-   return parsePublicWebsite(JSON.parse(snapshot));
-  }
-  return parsePublicWebsite(await readPublicWebsiteData());
- },
+ async (_databaseScope: string): Promise<PublicWebsite> => parsePublicWebsite(await readPublicWebsiteData(process.env.DATABASE_URL)),
  ["public-website-v2"],
  { tags: [PUBLIC_WEBSITE_CACHE_TAG], revalidate: 60 },
 );
 
-// Share one projection across layout, metadata and page; never key cache by credentials.
-export const readPublicWebsite = cache(async (): Promise<PublicWebsite> => {
- if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) return readCachedWebsite(`build:${process.env.LE_GRANDE_BUILD_PUBLIC_WEBSITE_KEY}`);
+// Public JSON retains its own data cache; page shells never depend on this tag.
+export async function readPublicWebsite(): Promise<PublicWebsite> {
  const connectionString = process.env.DATABASE_URL;
  if (!connectionString) throw new Error("DATABASE_URL is required");
  const database = new URL(connectionString);
  return readCachedWebsite(`${database.host}${database.pathname}`);
-});
+}
 export async function submitContact(input:ContactSubmission,options:{idempotencyKey:string;ipHash:string}):Promise<{accepted:true;id:string;referenceCode:string;created:boolean}> {
  let fields:ContactSubmission;try{fields=parseContactInput(input);}catch(error){throw new WorkspaceError(error instanceof Error?error.message:'Invalid contact');}
  if(!/^[A-Za-z0-9_-]{16,100}$/.test(options.idempotencyKey)||!/^[a-f0-9]{64}$/.test(options.ipHash))throw new WorkspaceError('Invalid intake identity');
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(fields))),hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
  return withTransaction('public:intake',async client=>{
+  await lockNotificationWake(client);
   const property=(await client.query("SELECT id FROM leasing.properties WHERE code='le-grande-centre' FOR UPDATE")).rows[0];if(!property)throw new WorkspaceError('Website has not been initialized',503);
   const p=property.id,receipt=(await client.query('SELECT intake.id,intake.request_sha256,lead.reference_code FROM leasing.contact_intake intake JOIN leasing.leads lead ON lead.id=intake.lead_id WHERE intake.idempotency_key=$1 AND intake.property_id=$2',[options.idempotencyKey,p])).rows[0];
   if(receipt){if(receipt.request_sha256!==hash)throw new WorkspaceError('Intake key reused',409);return {accepted:true,id:receipt.id,referenceCode:receipt.reference_code,created:false};}
@@ -55,6 +45,7 @@ export async function submitContact(input:ContactSubmission,options:{idempotency
   if(Number(rate.recent)>0||Number(rate.daily)>=20)throw new WorkspaceError('Vui lòng chờ năm phút trước khi gửi yêu cầu khác.',429);
   let floor=1;
   if(fields.unitId){const slot=(await client.query('SELECT f.floor_number FROM leasing.slots s JOIN leasing.floors f ON f.id=s.floor_id WHERE s.property_id=$1 AND s.code=$2 AND s.retired_at IS NULL',[p,fields.unitId])).rows[0];if(!slot)throw new WorkspaceError('Mặt bằng không tồn tại.');floor=slot.floor_number;}
+  await armNotificationWake();
   const lead=crypto.randomUUID(),id=crypto.randomUUID(),interest=[fields.intent,fields.business,fields.area].filter(Boolean).join(' · ');
   const createdLead=await client.query("INSERT INTO leasing.leads(id,property_id,name,interest,floor_number,source,status,note,email,phone) VALUES($1,$2,$3,$4,$5,'Form website','Mới',$6,$7,$8) RETURNING reference_code",[lead,p,fields.name,interest,floor,fields.note,fields.email,fields.phone]);
   const referenceCode=createdLead.rows[0].reference_code as string;

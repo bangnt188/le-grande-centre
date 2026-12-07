@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button, PasswordField, TextField, Toast, type ToastTone } from "@mall/ui";
 import { authClient } from "./auth-client";
 import { clearAdminSession, ensureSession } from "./session";
@@ -31,6 +31,9 @@ export default function AdminEntry() {
   const [email, setEmail] = useState("");
   const [pending, setPending] = useState(false);
   const [creatingAccount, setCreatingAccount] = useState(false);
+  const [ready, setReady] = useState(false);
+  const disabled = !ready || pending;
+  useEffect(() => { setReady(true); }, []);
 
   const [toast, setToast] = useState<ToastState | null>(() => {
     if (params.get("denied")) {
@@ -55,7 +58,7 @@ export default function AdminEntry() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (disabled) return;
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
     const password = String(form.get("password") ?? "");
@@ -136,8 +139,8 @@ export default function AdminEntry() {
             </header>
 
             {/* Form */}
-            <form className={styles.authForm} onSubmit={submit}>
-              {creatingAccount && <TextField id="admin-name" name="name" label="Họ tên" size="lg" autoComplete="name" required maxLength={120}/>}
+            <form className={styles.authForm} method="post" onSubmit={submit}>
+              {creatingAccount && <TextField id="admin-name" name="name" label="Họ tên" size="lg" autoComplete="name" required maxLength={120} disabled={disabled}/>}
               <TextField
                 id="admin-email"
                 name="email"
@@ -149,6 +152,7 @@ export default function AdminEntry() {
                 spellCheck={false}
                 required
                 maxLength={254}
+                disabled={disabled}
                 value={email}
                 onChange={event => setEmail(event.target.value.trim())}
               />
@@ -164,6 +168,7 @@ export default function AdminEntry() {
                 minLength={creatingAccount ? 8 : 1}
                 maxLength={128}
                 required
+                disabled={disabled}
               />
 
               {/* Submit Button using component-ui Button */}
@@ -171,15 +176,17 @@ export default function AdminEntry() {
                 type="submit"
                 variant="primary"
                 size="lg"
-                loading={pending}
-                loadingLabel="Đang xử lý..."
+                disabled={disabled}
+                loading={disabled}
+                loadingLabel={ready ? "Đang xử lý..." : "Đang chuẩn bị..."}
                 className={styles.submitBtn}
               >
                 {creatingAccount ? "Tạo tài khoản" : "Đăng nhập"}
               </Button>
             </form>
+            <noscript><p className={styles.cardSubtitle}>Vui lòng bật JavaScript để đăng nhập.</p></noscript>
 
-            <Button type="button" variant="quiet" disabled={pending} onClick={() => setCreatingAccount(value => !value)}>
+            <Button type="button" variant="quiet" disabled={disabled} onClick={() => setCreatingAccount(value => !value)}>
               {creatingAccount ? "Đã có tài khoản? Đăng nhập" : "Đã được cấp quyền? Tạo tài khoản"}
             </Button>
             <p className={styles.cardSubtitle}>{creatingAccount ? "Chỉ email đã được quản trị viên cấp Admin hoặc Editor mới vào được hệ thống. Sau khi tạo tài khoản, xác minh email nếu được yêu cầu." : "Quản trị viên thêm email và vai trò của bạn trong mục Cấu hình. Bạn tạo mật khẩu tại đây."}</p>

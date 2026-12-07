@@ -161,7 +161,8 @@ export function MediaWorkspace({ data, onMessage, mode = "list", record }: Props
 
 
   const fetchDetail = useCallback(async (id: string, signal?: AbortSignal) => {
-    if (!id || !sessionKey) return;
+    // A delete receipt invalidates caches before its caller closes this detail panel.
+    if (!id || !sessionKey || deletingRef.current) return;
     setDetailLoading(true);
     setDetailError("");
     setSelectedItem(null); // No stale prior item

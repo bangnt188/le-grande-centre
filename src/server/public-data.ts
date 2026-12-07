@@ -1,7 +1,8 @@
-import "server-only";
 import { neon } from "@neondatabase/serverless";
 import type { PublicWebsite } from "../shared/public/contracts";
-import { WorkspaceError } from "./database";
+import { WorkspaceError } from "./errors";
+
+export const PUBLIC_WEBSITE_CACHE_TAG = "public-website";
 
 const PUBLIC_PROJECTION_SQL = `
   WITH property AS (
@@ -129,8 +130,10 @@ const PUBLIC_PROJECTION_SQL = `
   JOIN leasing.website_settings w ON w.property_id = p.id
 `;
 
-export async function readPublicWebsiteData(): Promise<PublicWebsite> {
-  const connectionString = process.env.DATABASE_URL;
+// Server-only projection shared by Next and the native Worker. Credentials are
+// explicit so standalone callers never inherit a production DATABASE_URL.
+export async function readPublicWebsiteData(connectionString: string | undefined): Promise<PublicWebsite> {
+  if (typeof window !== "undefined") throw new Error("Public projection requires a server runtime");
   if (!connectionString) throw new Error("DATABASE_URL is required");
   const sql = neon(connectionString, { fetchOptions: { cache: "no-store" } });
 
@@ -138,7 +141,7 @@ export async function readPublicWebsiteData(): Promise<PublicWebsite> {
   // snapshot after any pending property writer has committed and released it.
   const [, , propertyRows, projectionRows] = await sql.transaction([
     sql`SET LOCAL ROLE leasing_runtime`,
-    sql`SELECT set_config('app.actor_id', 'public:read', true)`,
+    sql`SELECT set_config('app.actor_id', 'public:read', true), set_config('TimeZone', 'Asia/Ho_Chi_Minh', true)`,
     sql`SELECT id FROM leasing.properties WHERE code = 'le-grande-centre' FOR SHARE`,
     sql.query(PUBLIC_PROJECTION_SQL),
   ], { isolationLevel: "ReadCommitted" });

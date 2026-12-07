@@ -162,18 +162,20 @@ try {
     console.log("PASS startup: genuine image/font readiness releases the normal homepage.");
     await send("Emulation.setScriptExecutionDisabled", { value: true });
     await send("Page.navigate", { url: base.href });
-    await waitFor(() => document.readyState === "complete" && !!document.querySelector("#home-title"));
+    await waitFor(() => document.readyState === "complete" && !!document.querySelector("[data-public-noscript]"));
     assert.equal(await evaluate(selector => getComputedStyle(document.querySelector(selector)).display, startup), "none", "no-JS visitor is blocked by the loader");
-    assert(await evaluate(() => document.querySelector("#home-title").checkVisibility()), "no-JS homepage remains hidden inside the streamed shell");
+    assert(await evaluate(() => document.querySelector("[data-public-noscript]").checkVisibility()), "no-JS instructions remain hidden");
+    assert(await evaluate(() => !document.querySelector('[data-status]') && !!document.querySelector('[data-public-data-state] a')), "no-JS shell must not invent availability and must offer a native reload");
+    await send("Page.navigate", { url: "about:blank" });
     await send("Emulation.setScriptExecutionDisabled", { value: false });
     await send("Network.enable");
     await send("Network.setBlockedURLs", { urls: [new URL("_next/static/chunks/*.js", base).href] });
     await send("Page.navigate", { url: base.href });
     await waitFor(selector => !!document.querySelector(selector), startup);
     await waitFor(selector => getComputedStyle(document.querySelector(selector)).visibility === "hidden", startup);
-    assert(await evaluate(() => !!document.querySelector("#home-title")), "HTML content missing when scripts fail");
+    assert(await evaluate(() => document.querySelector("[data-public-data-state]").checkVisibility() && !!document.querySelector('[data-public-data-state] a')), "recovery surface missing when scripts fail");
     await send("Network.setBlockedURLs", { urls: [] });
-    console.log("PASS startup: no-JS bypass and CSS fail-open when hydration scripts fail.");
+    console.log("PASS startup: no-JS instructions and CSS fail-open to native recovery when hydration scripts fail.");
   } else {
   await send("Page.navigate", { url: new URL("tong-quan/", base).href });
   await waitFor(() => document.readyState === "complete" && !!document.querySelector("#letter"));
@@ -245,5 +247,5 @@ try {
   socket?.close();
   chrome.kill();
   await stopped;
-  await rm(profile, { recursive: true, force: true });
+  await rm(profile, { recursive: true, force: true, maxRetries: 3 });
 }

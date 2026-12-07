@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { Modal } from "@mall/ui";
 import { r2AssetBase, r2AssetUrl } from "@/config/site";
-import { STATUS_OPTIONS, type AreaFilter, type StatusFilter, type LeasingFloor, type LeasingUnit, getShophousePair } from "./leasing-model";
+import { STATUS_OPTIONS, type AreaFilter, type StatusFilter, type LeasingUnit, getShophousePair } from "./leasing-model";
 import { useLeasingExplorer } from "./use-leasing-explorer";
 import { LeasingSuggestion } from "./leasing-suggestion";
 import planStyles from "./canva-pages.module.css";
@@ -15,31 +15,25 @@ import { LeasingStatusBadge } from "./leasing-status-badge";
 import { responsiveImageProps } from "./responsive-images";
 import styles from "./leasing-explorer.module.css";
 import { LeasingConsultation } from "./leasing-consultation";
-import { useWebsiteSettings } from "./website-settings";
+import { usePublicLeasing, useWebsiteSettings } from "./website-settings";
 
 const number = (value: number) => value.toLocaleString("vi-VN");
 function Arrow() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>;
 }
 
-export function LeasingExplorer({ floors, units: inventory }: {
-  floors: readonly LeasingFloor[];
-  units: readonly LeasingUnit[];
-}) {
-  const { settings: { email: contactEmail }, floorContent } = useWebsiteSettings();
-  const publicFloors = useMemo(() => floors.map(floor => {
-    const content = floorContent.find(item => item.number === floor.id)!;
-    return { ...floor, label: content.publicTitle, description: content.publicDescription };
-  }), [floors, floorContent]);
-  const { group, floorGroups, units, visible, selected, type, area, status, unitTypes, setType, setArea, setStatus, setSelectedId, chooseFloor, clearFilters, clearSelection } = useLeasingExplorer(publicFloors, inventory);
+export function LeasingExplorer() {
+  const { floors, units: inventory } = usePublicLeasing();
+  const { settings: { email: contactEmail } } = useWebsiteSettings();
+  const { group, floorGroups, units, visible, selected, type, area, status, unitTypes, setType, setArea, setStatus, setSelectedId, chooseFloor, clearFilters, clearSelection } = useLeasingExplorer(floors, inventory);
   const [view, setView] = useState<"map" | "list">("map");
   const portal = useRef<HTMLDivElement>(null);
   const [consulting, setConsulting] = useState<LeasingUnit | null>(null);
   const returnFocus = useRef<HTMLButtonElement>(null);
   if (!group) return null;
   const visibleIds = new Set(visible.map(unit => unit.id));
-  const selectedFloor = publicFloors.find(item => item.id === selected?.floorId);
-  const orientation = (selectedFloor ?? publicFloors[0])?.plan.orientation;
+  const selectedFloor = floors.find(item => item.id === selected?.floorId);
+  const orientation = (selectedFloor ?? floors[0])?.plan.orientation;
   const assetBase = r2AssetBase;
   const selectedPair = selected ? getShophousePair(selected, inventory) : null;
   const listUnits = visible.filter(unit => { const pair = getShophousePair(unit, inventory); return !pair || unit.id === pair[0].id || !visibleIds.has(pair[0].id); });

@@ -1,9 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import { Breadcrumbs } from "@mall/ui";
 import { r2AssetBase } from "@/config/site";
 import { BROCHURE_PATH } from "./brochure-leasing";
-import { getShophousePair, type LeasingFloor, type LeasingUnit } from "./leasing-model";
-import { WebsiteFloorDescription, WebsiteFloorTitle } from "./website-settings";
+import { getShophousePair } from "./leasing-model";
+import { usePublicLeasing, WebsiteFloorDescription, WebsiteFloorTitle } from "./website-settings";
 import { LeasingUnitGallery } from "./leasing-unit-gallery";
 import { LeasingFloorPlan } from "./leasing-unit-map";
 import styles from "./leasing-unit-detail.module.css";
@@ -12,7 +14,12 @@ import { LeasingConsultation } from "./leasing-consultation";
 
 const number = (value: number) => value.toLocaleString("vi-VN");
 
-export function LeasingUnitDetail({ unit, floor, floorUnits, inventory }: { unit: LeasingUnit; floor: LeasingFloor; floorUnits: readonly LeasingUnit[]; inventory: readonly LeasingUnit[] }) {
+export function LeasingUnitDetail({ unitId }: { unitId: string }) {
+  const { units: inventory, floors } = usePublicLeasing();
+  const unit = inventory.find(item => item.id === unitId);
+  const floor = floors.find(item => item.id === unit?.floorId);
+  if (!unit || !floor) return <section className={styles.page} role="status"><h1>Mặt bằng chưa được công bố</h1><p>Thông tin mặt bằng này hiện không có trong danh mục.</p><Link className={styles.textLink} href="/mat-bang/">Xem danh mục mặt bằng</Link></section>;
+  const floorUnits = inventory.filter(item => item.floorId === floor.id);
   const assetBase = r2AssetBase;
   const backHref = `/mat-bang/#tang-${floor.id}`;
   const detailHref = `/mat-bang/${encodeURIComponent(unit.id)}/`;

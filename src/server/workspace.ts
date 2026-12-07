@@ -243,7 +243,7 @@ export async function executeCommand(identity:AdminIdentity,input:{command:unkno
  if(!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||typeof input.idempotencyKey!=='string'||!/^[A-Za-z0-9_-]{16,100}$/.test(input.idempotencyKey))throw new WorkspaceError('Invalid revision or idempotency key');
  let command:AdminCommand;try{command=parseAdminCommand(input.command);}catch(error){throw new WorkspaceError(error instanceof Error?error.message:'Invalid command');}
  if(command.type==="update-slot"||command.type==="update-group")requireAdministrator(identity);
- if(command.type==="update-settings")requireAdministrator(identity);
+ if(command.type==="update-settings"||command.type==="update-website-settings")requireAdministrator(identity);
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify({command,expectedRevision:input.expectedRevision}))),hash=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
  return withAdminTransaction(identity,async client=>{
   const property=(await client.query('SELECT workspace_revision FROM leasing.properties WHERE id=$1 FOR UPDATE',[identity.propertyId])).rows[0];

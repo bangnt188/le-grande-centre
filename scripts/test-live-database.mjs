@@ -48,9 +48,16 @@ async function runRegression() {
     bytes: 25230,
     sha256: "67294e15a323245234b9d7fe1876f0757910b0b277f9d28ccf2fd1afdd71c24a",
   });
-  await runChild([...childArguments, "--test", "tests/live-workspace.test.ts"], { ...process.env, APPROVED_LOGO_URL: publicUrl });
-  await runChild([...childArguments, "--test", "tests/contact-outbox.test.ts"], { ...process.env, APPROVED_LOGO_URL: publicUrl });
-  await runChild([...childArguments, "--test", "tests/email-notifications.test.ts"], { ...process.env });
+  if (process.argv.includes("--admin-ui")) {
+    await runChild([...childArguments, "scripts/test-admin-runtime.mjs"], { ...process.env, APPROVED_LOGO_URL: publicUrl });
+    return;
+  }
+  const failures = [];
+  for (const file of ["live-workspace", "contact-outbox", "email-notifications", "admin-media-workflow", "admin-business-workflow"]) {
+    try { await runChild([...childArguments, "--test", `tests/${file}.test.ts`], { ...process.env, APPROVED_LOGO_URL: publicUrl }); }
+    catch { failures.push(file); }
+  }
+  assert.deepEqual(failures, [], "Owned PostgreSQL acceptance suites failed");
 }
 
 async function availablePort() {
@@ -81,6 +88,7 @@ async function runOwnedCluster() {
   const connection = new URL(`postgresql://${user}:${password}@127.0.0.1:${port}/${database}?sslmode=disable`);
   // Do not inherit DATABASE_URL, PG*, NODE_OPTIONS or private/live service env.
   const env = Object.fromEntries(["PATH", "HOME", "USER", "TMPDIR", "TEMP", "TMP", "SystemRoot", "TERM", "FORCE_COLOR"].filter(key => process.env[key] !== undefined).map(key => [key, process.env[key]]));
+  if (process.argv.includes("--admin-ui")) for (const key of ["CHROME_BIN", "SMOKE_SCREENSHOT_DIR"]) if (process.env[key] !== undefined) env[key] = process.env[key];
   Object.assign(env, { DATABASE_URL: connection.href, RUN_LOCAL_DATABASE_TESTS: "1", LOCAL_DATABASE_TEST_NONCE: nonce, LOCAL_DATABASE_TEST_ROOT: root, LC_ALL: "C", LANG: "C" });
   let child;
   let interrupted;
@@ -112,7 +120,7 @@ async function runOwnedCluster() {
     }
     if (interrupted) throw new Error(`Local database setup interrupted by ${interrupted}`);
     console.log(`Owned local PostgreSQL regression: ${database} on 127.0.0.1:${port}`);
-    await runChild([...childArguments, "scripts/test-live-database.mjs", "--owned-local-worker"], env, value => { child = value; });
+    await runChild([...childArguments, "scripts/test-live-database.mjs", "--owned-local-worker", ...(process.argv.includes("--admin-ui") ? ["--admin-ui"] : [])], env, value => { child = value; });
   } catch (error) {
     // Local subprocesses receive no live credentials; retain useful stderr without connection URLs.
     if (error?.cmd) {

@@ -346,7 +346,7 @@ test("Local PostgreSQL relational commands: CAS, uncertain-response replay, scop
  await run({type:"update-slot",slotId:editable.id,status:"Còn trống",tenant:"",area:editable.area+1});
  const a5=data.slots.find(slot=>slot.code==="A.5")!;
  await run({type:"update-slot",slotId:a5.id,status:"Đang thương lượng",tenant:""});
- const publicData=await readPublicWebsiteData();assert.ok(publicData.units.length===81);assert.deepEqual(publicData.tenants,[{id:company.id,name:company.name,logoUrl:process.env.APPROVED_LOGO_URL}]);assert.ok(publicData.tenants.every(tenant=>Object.keys(tenant).sort().join(",")==="id,logoUrl,name"));assert.ok(publicData.units.every(u=>!('tenant' in u)));assert.ok(publicData.floors.every(f=>!('purpose' in f)));
+ const publicData=await readPublicWebsiteData(process.env.DATABASE_URL);assert.ok(publicData.units.length===81);assert.deepEqual(publicData.tenants,[{id:company.id,name:company.name,logoUrl:process.env.APPROVED_LOGO_URL}]);assert.ok(publicData.tenants.every(tenant=>Object.keys(tenant).sort().join(",")==="id,logoUrl,name"));assert.ok(publicData.units.every(u=>!('tenant' in u)));assert.ok(publicData.floors.every(f=>!('purpose' in f)));
  assert.equal(publicData.units.find(unit=>unit.id===a.id)?.status,"Đã thuê");
  assert.equal(publicData.units.find(unit=>unit.id===b.id)?.status,"Còn trống");
  assert.equal(publicData.units.find(unit=>unit.id===a5.id)?.status,"Liên hệ");

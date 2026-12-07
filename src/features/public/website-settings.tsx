@@ -1,19 +1,100 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { Button, LoadingIndicator } from "@mall/ui";
 import { telephoneHref } from "@/shared/admin/website-defaults";
 import type { PublicWebsite } from "@/shared/public/contracts";
-type WebsiteValue = { settings: PublicWebsite["website"]; logoUrl: string | null; floorContent: PublicWebsite["floors"] };
+import { parsePublicWebsite } from "@/shared/public/parse-website";
+import type { LeasingFloor, LeasingUnit } from "./leasing-model";
+import { PublicStartupContentReady } from "./public-startup-loading";
+import styles from "./website-settings.module.css";
+
+type WebsiteValue = {
+  settings: PublicWebsite["website"];
+  logoUrl: string | null;
+  floorContent: PublicWebsite["floors"];
+  leasing: { units: LeasingUnit[]; floors: LeasingFloor[]; tenants: PublicWebsite["tenants"] };
+};
 const WebsiteContext = createContext<WebsiteValue | null>(null);
-export function WebsiteSettingsProvider({ children, initial }: { children: ReactNode; initial: Pick<PublicWebsite, "website" | "logoUrl" | "floors"> }) {
-  return <WebsiteContext.Provider value={{ settings: initial.website, logoUrl: initial.logoUrl, floorContent: initial.floors }}>{children}</WebsiteContext.Provider>;
+
+export function WebsiteSettingsProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  // A route visit gets one public projection, shared by every consumer.
+  return <WebsiteData key={pathname}>{children}</WebsiteData>;
+}
+
+function WebsiteData({ children }: { children: ReactNode }) {
+  const [data, setData] = useState<PublicWebsite | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    const timeout = window.setTimeout(() => controller.abort(), 15_000);
+    setFailed(false);
+    void (async () => {
+      try {
+        const response = await fetch("/api/public/website/", { cache: "no-store", credentials: "omit", signal: controller.signal });
+        if (!response.ok) throw new Error("Public website request failed.");
+        const projection = parsePublicWebsite(await response.json());
+        if (active) setData(projection);
+      } catch {
+        if (active) setFailed(true);
+      } finally {
+        window.clearTimeout(timeout);
+      }
+    })();
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [attempt]);
+
+  const value = useMemo<WebsiteValue | null>(() => data && ({
+    settings: data.website,
+    logoUrl: data.logoUrl,
+    floorContent: data.floors,
+    leasing: {
+      units: data.units.map(({ code, floor, area, status, orientation, types, dimensions, note, geometry }) => ({
+        id: code, floorId: floor, area, orientation, types, plan: geometry,
+        availability: status === "Đã thuê" ? "leased" : status === "Liên hệ" ? "contact" : "available",
+        ...(dimensions ? { dimensions } : {}),
+        ...(note ? { note } : {}),
+      })),
+      floors: data.floors.map(floor => ({ id: floor.number, label: floor.publicTitle, description: floor.publicDescription, plan: floor.plan })),
+      tenants: data.tenants,
+    },
+  }), [data]);
+
+  if (!value) return <main id="main-content" tabIndex={-1} className={styles.state} data-public-data-state={failed ? "error" : "loading"} data-ui-theme="shopping-mall" data-ui-scheme="light">
+    {failed && <PublicStartupContentReady logoUrl={null}/>}
+    <div className={styles.content}>
+      <h1>Le Grande Centre</h1>
+      <div data-public-js>
+        {failed ? <p role="alert">Không thể tải thông tin website. Vui lòng thử lại.</p> : <LoadingIndicator label="Đang tải thông tin website…"/>}
+      </div>
+      {failed && <Button onClick={() => { setFailed(false); setAttempt(value => value + 1); }}>Thử lại</Button>}
+      <a href="">Tải lại trang</a>
+      <noscript><style>{"[data-public-js]{display:none!important}"}</style><p data-public-noscript>Vui lòng bật JavaScript để xem thông tin mặt bằng và liên hệ mới nhất.</p></noscript>
+    </div>
+  </main>;
+
+  return <WebsiteContext.Provider value={value}>
+    <span hidden data-public-startup-content/>
+    <PublicStartupContentReady logoUrl={value.logoUrl}/>
+    {children}
+  </WebsiteContext.Provider>;
 }
 
 export function useWebsiteSettings() {
   const value = useContext(WebsiteContext);
-  if (!value) throw new Error("Website settings require the server public projection.");
+  if (!value) throw new Error("Website settings require a loaded public projection.");
   return value;
 }
+export function usePublicLeasing() { return useWebsiteSettings().leasing; }
 export function WebsiteAddress() { return <>{useWebsiteSettings().settings.address}</>; }
 export function WebsiteMapLink({ children, className }: { children: ReactNode; className?: string }) {
   const { settings } = useWebsiteSettings();

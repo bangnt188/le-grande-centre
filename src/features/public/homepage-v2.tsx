@@ -1,9 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { r2AssetBase } from "@/config/site";
 import { SiteFooter } from "./site-footer";
-import { WebsiteZaloLink } from "./website-settings";
+import { usePublicLeasing, WebsiteZaloLink } from "./website-settings";
 import { HomeStrategicMap } from "./home-strategic-map";
-import { readPublicLeasing } from "@/server/public-leasing";
 import { LeasingStatusBadge } from "./leasing-status-badge";
 import { GraduationCap, Landmark, MapPin, MessageCircle, Store } from "lucide-react";
 import { HomeScrollStory, Arrow, SpacesGallery, OverviewGallery } from "./homepage-v2-interactive";
@@ -45,8 +46,8 @@ const locationHighlights = [
   },
 ];
 
-export default async function HomePageV2() {
-  const { units, tenants } = await readPublicLeasing();
+export default function HomePageV2() {
+  const { units, tenants } = usePublicLeasing();
   const featuredUnits = [1, 2, 3, 4].flatMap(floor => { const unit = units.find(item => item.floorId === floor); return unit ? [unit] : []; });
   const assetBase = r2AssetBase;
   const heroSources = homepageHeroSources(assetBase);
