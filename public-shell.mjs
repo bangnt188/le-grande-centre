@@ -36,6 +36,11 @@ export async function servePublicShell(request, assets) {
     segment = null;
   }
   if (!route) return undefined;
+  // trailingSlash: true — one indexable URL per page; slashless HTML would otherwise be a 200 duplicate.
+  if (!notFound && !isRsc && pathname === url.pathname && !url.pathname.endsWith("/")) {
+    url.pathname += "/";
+    return Response.redirect(url.href, 308);
+  }
   const asset = isRsc
     ? (segment === null ? route.rsc : Object.hasOwn(route.segments, segment) ? route.segments[segment] : undefined)
     : route.html;
