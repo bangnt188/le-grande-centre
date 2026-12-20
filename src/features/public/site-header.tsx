@@ -22,7 +22,7 @@ export function SiteHeader({ active = "/", overlay = false, showAdminLink = fals
   return <header ref={header} className={`${styles.header} ${overlay ? styles.overlay : ""}`} data-ui-interaction-group="colors">
     <Link href="/" className={styles.brand} data-ui-header-brand aria-label="Le Grande Centre — Trang chủ" onNavigate={navigateToTop}>
       {logoUrl && <img className={styles.brandMark} data-ui-header-mark src={logoUrl} width="40" height="40" alt=""/>}
-      <span className={styles.brandText} data-ui-header-text><strong>Le Grande</strong><span>Centre</span></span>
+      <span className={styles.brandText} data-ui-header-text><strong>Le Grande</strong>{" "}<span>Centre</span></span>
     </Link>
     <nav className={styles.desktopNavigation} data-ui-header-navigation aria-label="Điều hướng chính">{navigation}</nav>
     <details className={styles.mobileMenu} data-ui-header-navigation ref={mobileMenu} onKeyDown={event => { if (event.key === "Escape") { closeMenu(); mobileMenu.current?.querySelector("summary")?.focus(); } }}>
