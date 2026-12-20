@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Button, LoadingIndicator } from "@mall/ui";
 import { telephoneHref } from "@/shared/admin/website-defaults";
@@ -16,7 +16,8 @@ type WebsiteValue = {
   floorContent: PublicWebsite["floors"];
   leasing: { units: LeasingUnit[]; floors: LeasingFloor[]; tenants: PublicWebsite["tenants"] };
 };
-const WebsiteContext = createContext<WebsiteValue | null>(null);
+type WebsiteState = { value: WebsiteValue | null; failed: boolean; retry: () => void };
+const WebsiteContext = createContext<WebsiteState | null>(null);
 
 export function WebsiteSettingsProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -69,31 +70,49 @@ function WebsiteData({ children }: { children: ReactNode }) {
     },
   }), [data]);
 
-  if (!value) return <main id="main-content" tabIndex={-1} className={styles.state} data-public-data-state={failed ? "error" : "loading"} data-ui-theme="shopping-mall" data-ui-scheme="light">
-    {failed && <PublicStartupContentReady logoUrl={null}/>}
-    <div className={styles.content}>
-      <h1>Le Grande Centre</h1>
-      <div data-public-js>
-        {failed ? <p role="alert">Không thể tải thông tin website. Vui lòng thử lại.</p> : <LoadingIndicator label="Đang tải thông tin website…"/>}
-      </div>
-      {failed && <Button onClick={() => { setFailed(false); setAttempt(value => value + 1); }}>Thử lại</Button>}
-      <a href="">Tải lại trang</a>
-      <noscript><style>{"[data-public-js]{display:none!important}"}</style><p data-public-noscript>Vui lòng bật JavaScript để xem thông tin mặt bằng và liên hệ mới nhất.</p></noscript>
-    </div>
-  </main>;
+  const retry = useCallback(() => { setFailed(false); setAttempt(value => value + 1); }, []);
+  const state = useMemo(() => ({ value, failed, retry }), [value, failed, retry]);
 
-  return <WebsiteContext.Provider value={value}>
-    <span hidden data-public-startup-content/>
-    <PublicStartupContentReady logoUrl={value.logoUrl}/>
+  // Static content may render before the projection; live facts wait inside PublicDataBoundary.
+  return <WebsiteContext.Provider value={state}>
+    {value ? <><span hidden data-public-startup-content/><PublicStartupContentReady logoUrl={value.logoUrl}/></> : failed && <PublicStartupContentReady logoUrl={null}/>}
     {children}
   </WebsiteContext.Provider>;
 }
 
+function useWebsiteState() {
+  const state = useContext(WebsiteContext);
+  if (!state) throw new Error("Public website data requires WebsiteSettingsProvider.");
+  return state;
+}
+
+/** Renders children only from a loaded projection. `page` replaces the whole page, `section` sits below static content, `none` stays empty. */
+export function PublicDataBoundary({ children, placeholder = "page" }: { children: ReactNode; placeholder?: "page" | "section" | "none" }) {
+  const { value, failed, retry } = useWebsiteState();
+  if (value) return children;
+  if (placeholder === "none") return null;
+  const content = <div className={styles.content}>
+    {placeholder === "page" && <h1>Le Grande Centre</h1>}
+    <div data-public-js>
+      {failed ? <p role="alert">Không thể tải thông tin website. Vui lòng thử lại.</p> : <LoadingIndicator label="Đang tải thông tin website…"/>}
+    </div>
+    {failed && <Button onClick={retry}>Thử lại</Button>}
+    <a href="">Tải lại trang</a>
+    <noscript><style>{"[data-public-js]{display:none!important}"}</style><p data-public-noscript>Vui lòng bật JavaScript để xem thông tin mặt bằng và liên hệ mới nhất.</p></noscript>
+  </div>;
+  const state = failed ? "error" : "loading";
+  return placeholder === "page"
+    ? <main id="main-content" tabIndex={-1} className={styles.state} data-public-data-state={state} data-ui-theme="shopping-mall" data-ui-scheme="light">{content}</main>
+    : <div className={styles.state} data-public-data-state={state} data-ui-theme="shopping-mall" data-ui-scheme="light">{content}</div>;
+}
+
 export function useWebsiteSettings() {
-  const value = useContext(WebsiteContext);
+  const { value } = useWebsiteState();
   if (!value) throw new Error("Website settings require a loaded public projection.");
   return value;
 }
+/** Safe outside PublicDataBoundary: null until the projection loads. */
+export function useWebsiteLogo() { return useContext(WebsiteContext)?.value?.logoUrl ?? null; }
 export function usePublicLeasing() { return useWebsiteSettings().leasing; }
 export function WebsiteAddress() { return <>{useWebsiteSettings().settings.address}</>; }
 export function WebsiteMapLink({ children, className }: { children: ReactNode; className?: string }) {

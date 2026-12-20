@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { useShowcaseReelHeaderMotion } from "@mall/ui/motion";
-import { useWebsiteSettings } from "./website-settings";
+import { useWebsiteLogo } from "./website-settings";
 import { PUBLIC_NAVIGATION } from "./site-content";
 import styles from "./site-shell.module.css";
 
@@ -16,7 +16,7 @@ export function SiteHeader({ active = "/", overlay = false, showAdminLink = fals
     closeMenu();
     window.scrollTo({ top: 0, behavior: "instant" });
   };
-  const { logoUrl } = useWebsiteSettings();
+  const logoUrl = useWebsiteLogo();
   const links = PUBLIC_NAVIGATION.map(item => <Link key={item.href} href={item.href} data-ui-interaction="underline" prefetch={true} onNavigate={navigateToTop} aria-current={active === item.href ? "page" : undefined} className={item.href === "/lien-he/" ? styles.visitLink : undefined}>{item.label}{item.href === "/lien-he/" && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg>}</Link>);
   const navigation = links;
   return <header ref={header} className={`${styles.header} ${overlay ? styles.overlay : ""}`} data-ui-interaction-group="colors">

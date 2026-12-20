@@ -54,6 +54,8 @@ export function PublicStartupLoading({ children }: { children: ReactNode }) {
       />
     </div>
     <noscript><style>{"[data-ui-loading-screen]{display:none!important}"}</style></noscript>
+    {/* Pages that prerender real content (marked data-public-static-content) never show the loader, even before hydration. */}
+    <style>{":root:has([data-public-static-content]) [data-ui-loading-screen]{display:none!important}"}</style>
     {children}
   </StartupContext.Provider>;
 }
