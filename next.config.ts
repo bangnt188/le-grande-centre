@@ -48,7 +48,8 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   images: { unoptimized: true },
   // Bound public-route and adjacent-unit prefetch freshness instead of retaining status for five minutes.
-  experimental: { staleTimes: { dynamic: 0, static: 60 } },
+  // graph: split route-specific CSS (admin, leasing, contact) out of the homepage's render-blocking chunk.
+  experimental: { staleTimes: { dynamic: 0, static: 60 }, cssChunking: "graph" },
   async headers() {
     return [
       {

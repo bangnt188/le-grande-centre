@@ -13,7 +13,7 @@ if (
 
 export const siteUrl = `${configuredUrl.origin}${configuredUrl.pathname.replace(/\/+$/, "")}/`;
 export const isIndexable = process.env.SEO_INDEXABLE === "true";
-export const r2AssetBase = (process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL ?? "https://pub-d9ed63c9208840ee87c1595f4a1077de.r2.dev").replace(/\/+$/, "");
+export const r2AssetBase = (process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL ?? "https://assets.legrandecentre.vn").replace(/\/+$/, "");
 export const neonMediaBase = (process.env.NEXT_PUBLIC_NEON_MEDIA_BASE_URL ?? "https://br-tiny-butterfly-b3uuw92p.storage.c-4.ap-southeast-1.aws.neon.tech/media").replace(/\/+$/, "");
 export const r2AssetUrl = (path: string) => r2AssetBase + "/" + path.replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/");
 export const neonMediaUrl = (path: string) => neonMediaBase + "/" + path.replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/");

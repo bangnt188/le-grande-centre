@@ -48,7 +48,7 @@
 .heroStats > div { display: flex; flex-direction: column; }
 .heroStats dt { font-size: 11px; }
 .heroStats dd { order: -1; font-family: var(--font-charis-sil), Georgia, serif; color: #e5d397; font-size: 46px; font-style: italic; line-height: 1.2; }
-.heroStats span { font-size: 12px; color: #d4dbce; margin-top: 4px; }
+.heroStats dd + dd { order: 0; font-family: inherit; font-style: normal; line-height: inherit; font-size: 12px; color: #d4dbce; margin-top: 4px; }
 .scrollLink { position: absolute; right: 5%; bottom: 42px; display: flex; flex-direction: column; align-items: center; gap: 16px; font-size: 12px; }
 .film { padding: 48px 4% 24px; background: #f2f1e9; }
 .film video { display: block; height: auto; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; margin: auto; background: var(--home-deep); }
@@ -575,7 +575,7 @@
   .heroStats > div { flex: 1; min-width: 0; }
   .heroStats dd { font-size: 36px; }
   .heroStats dt { font-size: 12px; }
-  .heroStats span { font-size: 9px; line-height: 1.8; }
+  .heroStats dd + dd { font-size: 9px; line-height: 1.8; }
   .scrollLink { display: none; }
   .film { padding: 24px 4% 18px; }
   .filmSound { right: 12px; bottom: 12px; box-sizing: border-box; width: 48px; height: 48px; min-height: 48px; justify-content: center; gap: 0; padding: 0; }
@@ -692,7 +692,7 @@
   .hero { min-height: 740px; }
   .heroActions { flex-direction: column; align-items: start; }
   .heroStats { gap: 12px; }
-  .heroStats span { font-size: 8px; }
+  .heroStats dd + dd { font-size: 8px; }
   .floorScene { height: calc(100cqw * .666667 + 640px); }
   .unitGrid { grid-template-columns: 1fr; }
 }

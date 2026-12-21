@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const origin = "https://pub-d9ed63c9208840ee87c1595f4a1077de.r2.dev";
+const origin = "https://assets.legrandecentre.vn";
 const manifestPath = resolve(root, "scripts/responsive-images.manifest.json");
 const previous = JSON.parse(await readFile(manifestPath, "utf8").catch(error => {
   if (error.code === "ENOENT") return '{"sources":[]}';
