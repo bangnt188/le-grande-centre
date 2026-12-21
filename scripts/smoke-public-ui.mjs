@@ -228,9 +228,9 @@ try {
   assert.equal(await evaluate(() => location.pathname.replace(/\/$/, "")), new URL("mat-bang/", base).pathname.replace(/\/$/, ""), "slot click navigated before detail action");
   await escape();
   await waitFor(() => !document.querySelector('[role="dialog"]') && (document.activeElement?.getAttribute("aria-label") ?? "").startsWith("A.1,"));
-  await click('button[aria-label="Xem danh sách (List)"]');
+  await click('button[aria-label="List – xem danh sách"]');
   await waitFor(() => document.querySelector("#leasing-floor-content")?.dataset.view === "list");
-  assert(await evaluate(() => document.querySelectorAll('#leasing-floor-content button[aria-label*="mét vuông"]').length === 0), "map remains rendered while the list is selected");
+  assert(await evaluate(() => document.querySelectorAll('#leasing-floor-content button[aria-label^="A.1,"]').length === 0), "map remains rendered while the list is selected");
   await click('button[id="leasing-list-A.1"]');
   await waitFor(() => document.querySelector('[role="dialog"] h2')?.textContent === "Mặt bằng A.1");
   await click(`${dialog} a[href*="/mat-bang/"]`);

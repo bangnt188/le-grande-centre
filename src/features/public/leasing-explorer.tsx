@@ -60,8 +60,8 @@ export function LeasingExplorer() {
           {(type || area || status) && <button type="button" className={styles.clearFilters} onClick={clearFilters}>Xóa bộ lọc</button>}
         </div>
         <div className={styles.viewToggle} role="group" aria-label="Kiểu xem mặt bằng">
-          <button type="button" aria-label="Xem sơ đồ (Map)" aria-pressed={view === "map"} aria-controls="leasing-floor-content" onClick={() => setView("map")}><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><path d="m2 5 5-2 6 2 5-2v12l-5 2-6-2-5 2zM7 3v12m6-10v12"/></svg>Map</button>
-          <button type="button" aria-label="Xem danh sách (List)" aria-pressed={view === "list"} aria-controls="leasing-floor-content" onClick={() => setView("list")}><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><path d="M7 4h11M7 10h11M7 16h11M2 4h2M2 10h2M2 16h2"/></svg>List</button>
+          <button type="button" aria-label="Map – xem sơ đồ" aria-pressed={view === "map"} aria-controls="leasing-floor-content" onClick={() => setView("map")}><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><path d="m2 5 5-2 6 2 5-2v12l-5 2-6-2-5 2zM7 3v12m6-10v12"/></svg>Map</button>
+          <button type="button" aria-label="List – xem danh sách" aria-pressed={view === "list"} aria-controls="leasing-floor-content" onClick={() => setView("list")}><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><path d="M7 4h11M7 10h11M7 16h11M2 4h2M2 10h2M2 16h2"/></svg>List</button>
         </div>
       </div>
       <p className={styles.resultCount} role="status">{group.title} <span>· {listUnits.length} {group.id === 1 ? "cặp shophouse liên thông" : "mặt bằng tham khảo"}</span></p>
