@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup · Le Grande Centre — Quản trị</title>
+<style>
+/* Tokens from DESIGN.md (admin-*). Data below is illustrative, not real records. */
+:root{
+  --primary:#163e2f;--gold:#9b7938;--canvas:#f5f3eb;--surface:#fffefa;--raised:#f4f5ef;
+  --side:#082e22;--side-raised:#173e30;--side-ink:#f3f0e4;--side-muted:#bbcabf;--side-line:#2b4d3d;--side-accent:#dcc18a;
+  --ink:#203a2e;--muted:#566559;--line:#e3e5db;--selected:#e9eee5;
+  --ok:#246b43;--ok-bg:#e6f1ea;--warn:#755718;--warn-bg:#f6edd6;--err:#a43d30;--err-bg:#f9e8e4;--info-bg:#eaeee8;
+  --r:10px;--shadow:0 1px 2px rgb(22 62 47/.06);
+  font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+::selection{background:#dce9df;color:#173d2a}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{font:inherit;color:inherit;cursor:pointer}
+svg{flex:none}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.num{font-variant-numeric:tabular-nums}
+
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+/* Sidebar */
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:20px;padding:20px 14px;background:var(--side);color:var(--side-ink);overflow:auto}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 8px}
+.mark{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--side-raised);color:var(--side-accent);font-weight:600;letter-spacing:.02em}
+.brand strong{display:block;font-size:15px;line-height:1.2}.brand small{color:var(--side-muted);font-size:12px}
+.nav{display:grid;gap:18px}
+.group h2{margin:0 0 6px;padding:0 10px;color:var(--side-muted);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.nav a{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 10px;border-radius:8px;color:var(--side-ink);text-decoration:none;font-size:14px}
+.nav a:hover{background:#0f3a2b}
+.nav a[aria-current=page]{background:#244938;font-weight:600}
+.nav a .count{margin-left:auto;min-width:22px;padding:1px 7px;border-radius:99px;background:var(--side-accent);color:var(--side);font-size:12px;font-weight:600;text-align:center}
+.side .foot{margin-top:auto;padding:12px 10px;border-top:1px solid var(--side-line);font-size:12px;color:var(--side-muted)}
+.side .foot b{display:block;color:var(--side-ink);font-weight:600}
+
+/* Top bar */
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;height:64px;padding:0 32px;background:color-mix(in srgb,var(--canvas) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.btn.menu-btn{display:none}.app>div{min-width:0}
+.search{position:relative;flex:1;min-width:0;max-width:520px}
+.search svg{position:absolute;left:12px;top:12px;color:var(--muted)}
+.search input{width:100%;height:42px;padding:0 64px 0 40px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);font:inherit;color:var(--ink)}
+.search input::placeholder{color:#6b786d}
+.search kbd{position:absolute;right:10px;top:10px;padding:1px 7px;border:1px solid var(--line);border-radius:6px;background:var(--raised);color:var(--muted);font:12px/20px inherit}
+.top .sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);font-weight:600;font-size:13px}
+.btn:hover{background:var(--raised)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fffdf6}
+.btn.primary:hover{background:#245541}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.icon{width:42px;padding:0;justify-content:center}
+.avatar{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--selected);color:var(--primary);font-weight:600;border:1px solid #98ad9e}
+
+/* Page */
+main{padding:28px 32px 48px;max-width:1280px;width:100%}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h1{margin:0;font-size:26px;line-height:1.25;font-weight:600;letter-spacing:-.02em;color:var(--primary)}
+.page-head p{margin:4px 0 0;color:var(--muted)}
+.tabs{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.tabs button{min-height:36px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:13px}
+.tabs button[aria-pressed=true]{background:var(--selected);color:var(--primary);font-weight:600}
+
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.panel>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.panel h2{margin:0;font-size:15px;font-weight:600}
+.panel h2 span{margin-left:6px;color:var(--muted);font-weight:400}
+.link{color:var(--primary);font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:6px 0}
+
+/* Worklist */
+.rows{margin:0;padding:0;list-style:none}
+.row{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:14px 20px;border-top:1px solid var(--line)}
+.rows .row:first-child{border-top:0}
+.row:hover{background:#fbfaf4}
+.ico{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:var(--info-bg);color:var(--primary)}
+.row strong{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-new{background:var(--warn-bg);color:var(--warn)}.b-ok{background:var(--ok-bg);color:var(--ok)}.b-risk{background:var(--err-bg);color:var(--err)}.b-neutral{background:var(--info-bg);color:var(--muted)}
+.row .btn{min-height:36px;padding:0 14px}
+.sec{padding:10px 20px;background:var(--raised);border-top:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+
+/* Right column */
+.stack{display:grid;gap:20px}
+.floors{margin:0;padding:6px 20px 16px;list-style:none}
+.floors li{display:grid;grid-template-columns:52px minmax(0,1fr) 64px;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.floors li:last-child{border-bottom:0}
+.floors b{font-weight:600}
+.bar{height:8px;border-radius:4px;background:var(--ok-bg);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold)}
+.floors span:last-child{text-align:right;color:var(--muted)}
+.legend{display:flex;gap:16px;padding:0 20px 16px;color:var(--muted);font-size:12px}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;vertical-align:-1px}
+.agenda{margin:0;padding:0;list-style:none}
+.agenda li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding:12px 20px;border-top:1px solid var(--line)}
+.agenda li:first-child{border-top:0}
+.agenda time{font-weight:600;color:var(--primary)}
+.agenda small{display:block;color:var(--muted);font-size:13px}
+.note{margin:0;padding:12px 20px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+
+/* Bottom tabs (mobile) */
+.tabbar{display:none}
+
+@media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:850px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{display:none}
+  .btn.menu-btn{display:inline-flex}
+  .top{padding:0 16px;height:60px}
+  .search kbd,.top .hide-m{display:none}
+  .search input{padding-right:12px}
+  main{padding:20px 16px 96px}
+  h1{font-size:22px}
+  .tabs{width:100%;overflow-x:auto}.tabs button{flex:1;white-space:nowrap}
+  .row{grid-template-columns:36px minmax(0,1fr);row-gap:10px}
+  .row .badge{grid-column:2;justify-self:start}
+  .row .btn{grid-column:2;width:100%;justify-content:center;min-height:44px}
+  .tabbar{position:fixed;inset:auto 0 0;z-index:10;display:grid;grid-template-columns:repeat(4,1fr) ;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--line);background:var(--surface)}
+  .tabbar a{position:relative;display:grid;justify-items:center;gap:2px;min-height:58px;padding:8px 2px;color:var(--muted);font-size:11px;text-decoration:none}
+  .tabbar a[aria-current=page]{color:var(--primary);font-weight:600;background:var(--selected)}
+  .tabbar b{position:absolute;top:5px;left:calc(50% + 6px);min-width:17px;padding:0 5px;border-radius:9px;background:var(--gold);color:#fff;font-size:10px;line-height:17px;text-align:center}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5"/></symbol>
+    <symbol id="doc" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8zm0 0v5h5M8 12h8m-8 4h3"/><path d="m14 17 1 1 3-3"/></symbol>
+    <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/></symbol>
+    <symbol id="build" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-4h6v4M8 7h2m4 0h2M8 11h2m4 0h2"/></symbol>
+    <symbol id="plan" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 10h18M10 10v11M15 3v7"/></symbol>
+    <symbol id="img" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1"/><path d="m3 17 5-5 4 4 4-6 5 7"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="ext" viewBox="0 0 24 24"><path d="M14 3h7v7m0-7L10 14M10 3H3v18h18v-7"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="inbox" viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <aside class="side" aria-label="Điều hướng quản trị">
+    <div class="brand"><span class="mark" aria-hidden="true">LG</span><div><strong>Le Grande Centre</strong><small>Quản lý khai thác</small></div></div>
+    <nav class="nav">
+      <div class="group"><h2>Cần xử lý</h2>
+        <a href="#" aria-current="page"><svg class="i"><use href="#inbox"/></svg>Việc hôm nay<span class="count num">7</span></a>
+        <a href="#"><svg class="i"><use href="#users"/></svg>Khách tiềm năng<span class="count num">3</span></a>
+        <a href="#"><svg class="i"><use href="#doc"/></svg>Yêu cầu &amp; giữ chỗ<span class="count num">2</span></a>
+        <a href="#"><svg class="i"><use href="#cal"/></svg>Lịch hẹn</a>
+      </div>
+      <div class="group"><h2>Khách hàng</h2>
+        <a href="#"><svg class="i"><use href="#build"/></svg>Doanh nghiệp</a>
+      </div>
+      <div class="group"><h2>Mặt bằng</h2>
+        <a href="#"><svg class="i"><use href="#plan"/></svg>Tổng quan tầng</a>
+        <a href="#"><svg class="i"><use href="#plan"/></svg>Căn / Mặt bằng</a>
+      </div>
+      <div class="group"><h2>Hệ thống</h2>
+        <a href="#"><svg class="i"><use href="#img"/></svg>Media</a>
+        <a href="#"><svg class="i"><use href="#gear"/></svg>Cấu hình</a>
+      </div>
+    </nav>
+    <div class="foot"><b>Nguyễn Văn A</b>Quản trị viên · phiên còn 12 phút</div>
+  </aside>
+
+  <div>
+    <header class="top">
+      <button class="btn icon ghost menu-btn" aria-label="Mở điều hướng"><svg class="i"><use href="#menu"/></svg></button>
+      <label class="search"><svg class="i"><use href="#search"/></svg><span class="sr" style="position:absolute;left:-9999px">Tìm kiếm</span><input type="search" placeholder="Tìm doanh nghiệp, yêu cầu, mặt bằng…"><kbd>Ctrl K</kbd></label>
+      <span class="sp"></span>
+      <button class="btn primary" aria-haspopup="menu"><svg class="i"><use href="#plus"/></svg><span class="hide-m">Tạo mới</span></button>
+      <a class="btn icon ghost hide-m" href="#" aria-label="Mở website"><svg class="i"><use href="#ext"/></svg></a>
+      <button class="avatar" aria-label="Tài khoản: đăng xuất">A</button>
+    </header>
+
+    <main>
+      <div class="page-head">
+        <div><h1>Việc hôm nay</h1><p>Thứ Bảy, 26/12/2026 · 7 mục cần bạn quyết định</p></div>
+        <div class="tabs" role="group" aria-label="Lọc việc"><button aria-pressed="true">Tất cả</button><button aria-pressed="false">Khách mới</button><button aria-pressed="false">Yêu cầu</button><button aria-pressed="false">Lịch hẹn</button></div>
+      </div>
+
+      <div class="cols">
+        <section class="panel" aria-labelledby="wl">
+          <header><h2 id="wl">Hàng chờ xử lý <span class="num">7</span></h2><button class="link">Xem tất cả</button></header>
+          <ul class="rows">
+            <li class="sec" style="list-style:none">Khách tiềm năng mới</li>
+            <li class="row"><span class="ico"><svg class="i"><use href="#users"/></svg></span><div><strong>Công ty TNHH Mẫu An Phát</strong><small>Muốn thuê khu F&amp;B · Gửi 09:40 · LG-0192</small></div><span class="badge b-new">Mới</span><button class="btn">Liên hệ</button></li>
+            <li class="row"><span class="ico"><svg class="i"><use href="#users"/></svg></span><div><strong>Cửa hàng thời trang Minh Khôi</strong><small>Tầng 1–2 · Gửi hôm qua · LG-0191</small></div><span class="badge b-new">Mới</span><button class="btn">Liên hệ</button></li>
+            <li class="sec" style="list-style:none">Yêu cầu thuê chờ duyệt</li>
+            <li class="row"><span class="ico"><svg class="i"><use href="#doc"/></svg></span><div><strong>Yêu cầu · Tầng 2 · A.3 + A.4</strong><small>Thương hiệu Mẫu · 120 m² · bắt đầu 01/02/2027</small></div><span class="badge b-new">Đang xét</span><button class="btn primary">Duyệt</button></li>
+            <li class="row"><span class="ico"><svg class="i"><use href="#clock"/></svg></span><div><strong>Giữ chỗ sắp hết hạn · Tầng 3 · B.1</strong><small>Còn 2 ngày · hết hạn 28/12/2026</small></div><span class="badge b-risk">Sắp hết hạn</span><button class="btn">Mở hồ sơ</button></li>
+            <li class="sec" style="list-style:none">Lịch hẹn cần xác nhận</li>
+            <li class="row"><span class="ico"><svg class="i"><use href="#cal"/></svg></span><div><strong>Khảo sát mặt bằng · Tầng 4</strong><small>Doanh nghiệp Mẫu · 14:00 ngày mai · 60 phút</small></div><span class="badge b-neutral">Chờ xác nhận</span><button class="btn">Xác nhận</button></li>
+          </ul>
+        </section>
+
+        <div class="stack">
+          <section class="panel" aria-labelledby="fl">
+            <header><h2 id="fl">Tình trạng tầng</h2><button class="link">Mở sơ đồ</button></header>
+            <ul class="floors">
+              <li><b>Tầng 1</b><div class="bar" role="img" aria-label="Tầng 1: 14 trên 16 đang thuê"><i style="width:88%"></i></div><span class="num">14/16</span></li>
+              <li><b>Tầng 2</b><div class="bar" role="img" aria-label="Tầng 2: 11 trên 14 đang thuê"><i style="width:79%"></i></div><span class="num">11/14</span></li>
+              <li><b>Tầng 3</b><div class="bar" role="img" aria-label="Tầng 3: 9 trên 14 đang thuê"><i style="width:64%"></i></div><span class="num">9/14</span></li>
+              <li><b>Tầng 4</b><div class="bar" role="img" aria-label="Tầng 4: 6 trên 13 đang thuê"><i style="width:46%"></i></div><span class="num">6/13</span></li>
+              <li><b>Tầng 5</b><div class="bar" role="img" aria-label="Tầng 5: 4 trên 12 đang thuê"><i style="width:33%"></i></div><span class="num">4/12</span></li>
+              <li><b>Tầng 6</b><div class="bar" role="img" aria-label="Tầng 6: 2 trên 12 đang thuê"><i style="width:17%"></i></div><span class="num">2/12</span></li>
+            </ul>
+            <div class="legend"><span><i style="background:var(--gold)"></i>Đang thuê</span><span><i style="background:var(--ok-bg);border:1px solid #bcd6c5"></i>Trống</span></div>
+            <p class="note">Số liệu minh họa cho mockup, không phải dữ liệu thật.</p>
+          </section>
+
+          <section class="panel" aria-labelledby="ag">
+            <header><h2 id="ag">Lịch hẹn sắp tới</h2><button class="link">Lịch đầy đủ</button></header>
+            <ul class="agenda">
+              <li><time class="num">09:30</time><div><strong>Tư vấn thuê · Tầng 1</strong><small>Công ty Mẫu An Phát</small></div></li>
+              <li><time class="num">14:00</time><div><strong>Khảo sát · Tầng 4</strong><small>Doanh nghiệp Mẫu</small></div></li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<nav class="tabbar" aria-label="Điều hướng nhanh">
+  <a href="#" aria-current="page"><svg class="i"><use href="#inbox"/></svg>Việc hôm nay<b class="num">7</b></a>
+  <a href="#"><svg class="i"><use href="#doc"/></svg>Yêu cầu<b class="num">2</b></a>
+  <a href="#"><svg class="i"><use href="#build"/></svg>Doanh nghiệp</a>
+  <a href="#"><svg class="i"><use href="#menu"/></svg>Menu</a>
+</nav>
+</body>
+</html>

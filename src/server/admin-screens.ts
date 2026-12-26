@@ -31,7 +31,7 @@ export function parseScreenQuery(screen: AdminScreenName, params: URLSearchParam
   }
   if (params.has("status")) {
     const status = params.get("status")!;
-    if (!(screen === "requests" ? ["submitted", "reviewing", "approved", "rejected", "active", "expired", "cancelled", "converted"] : ["executed"]).includes(status)) throw new WorkspaceError("Invalid status");
+    if (!(screen === "requests" ? ["submitted", "reviewing", "awaiting", "approved", "rejected", "active", "expired", "cancelled", "converted"] : ["executed"]).includes(status)) throw new WorkspaceError("Invalid status");
     result.status = status;
   }
   if (screen === "slot" && !result.id) throw new WorkspaceError("Slot ID is required");
@@ -154,6 +154,7 @@ export async function readAdminScreen<S extends AdminScreenName>(identity: Admin
       if (validated.id) conditions.push(`(id=${bind(validated.id)}::uuid${screen === "requests" ? ` OR id IN (SELECT request_id FROM leasing.reservations WHERE property_id=$1 AND id=${bind(validated.id)}::uuid)` : ""})`);
       if (validated.status) {
         if (screen === "requests" && ["active", "expired", "cancelled", "converted"].includes(validated.status)) conditions.push(`EXISTS(SELECT 1 FROM leasing.reservations r WHERE r.property_id=$1 AND r.request_id=scoped.id AND r.status=${bind(validated.status)})`);
+        else if (screen === "requests" && validated.status === "awaiting") conditions.push("status IN ('submitted','reviewing')");
         else conditions.push(`status=${bind(validated.status)}`);
       }
       if (validated.query) {

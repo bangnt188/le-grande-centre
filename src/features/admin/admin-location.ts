@@ -1,11 +1,11 @@
 import type { AdminBusinessAction, AdminListState, AdminLocation, AdminRecordTarget, AdminView, CompanyTab } from "./admin-workspace-navigation";
 import type { Floor } from "@/shared/admin/space-model";
 
-export const ADMIN_VIEWS: readonly AdminView[] = ["floors", "spaces", "customers", "leads", "requests", "leases", "appointments", "media", "settings"];
+export const ADMIN_VIEWS: readonly AdminView[] = ["today", "floors", "spaces", "customers", "leads", "requests", "leases", "appointments", "media", "settings"];
 const RECORD_KINDS: readonly AdminRecordTarget["kind"][] = ["customers", "requests", "leases", "slot", "leads", "appointments", "media"];
 const COMPANY_TABS: readonly CompanyTab[] = ["overview", "requests", "spaces", "contracts"];
 const SETTINGS_PANELS = ["settings", "website", "staff", "email"];
-export const initialAdminLocation: AdminLocation = { view: "floors", floor: 2, selectedIds: [] };
+export const initialAdminLocation: AdminLocation = { view: "today", floor: 2, selectedIds: [] };
 const identifier = (value: string | null) => value && /^[a-zA-Z0-9._-]{1,128}$/.test(value) ? value : undefined;
 const positive = (value: string | null, fallback = 1, max = 100000) => value && /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= max ? Number(value) : fallback;
 const floorNumber = (value: string | null): Floor => positive(value, 2, 6) as Floor;
@@ -19,7 +19,7 @@ export function validMediaScope(value: string | null): string | undefined {
 /** Only structural state is serializable; free-text searches and drafts stay in memory. */
 export function parseAdminLocation(url: URL): { location: AdminLocation; list: AdminListState } {
   const params = url.searchParams;
-  const view = ADMIN_VIEWS.includes(params.get("view") as AdminView) ? params.get("view") as AdminView : "floors";
+  const view = ADMIN_VIEWS.includes(params.get("view") as AdminView) ? params.get("view") as AdminView : "today";
   const location: AdminLocation = { view, floor: floorNumber(params.get("floor")), selectedIds: ids(params.get("selected")) };
   const scope = validMediaScope(params.get("scope"));
   if (scope) location.scope = scope;

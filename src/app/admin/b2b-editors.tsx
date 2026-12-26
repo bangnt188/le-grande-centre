@@ -58,6 +58,11 @@ export function BusinessRecordEditor({ editor, data, onClose, onSaved }: { edito
     "cancel-hold": "Hủy giữ chỗ",
   };
 
+  const saveLabels: Partial<Record<BusinessEditor["kind"], string>> = {
+    lease: "Ghi nhận hợp đồng & chuyển thuê", approve: "Duyệt & giữ chỗ", reject: "Từ chối yêu cầu", "cancel-hold": "Hủy giữ chỗ",
+    company: record ? "Lưu doanh nghiệp" : "Thêm doanh nghiệp", request: record ? "Lưu yêu cầu" : "Gửi yêu cầu thuê", appointment: record ? "Lưu lịch hẹn" : "Đặt lịch hẹn",
+  };
+
   async function save(values: FormData) {
     if (!ready || saveRevision == null) return false;
     let expectedRevision = saveRevision;
@@ -179,7 +184,7 @@ export function BusinessRecordEditor({ editor, data, onClose, onSaved }: { edito
       onClose={onClose}
       onSave={save}
       saveDisabled={!ready}
-      saveLabel={editor.kind === "lease" ? "Ghi nhận hợp đồng & chuyển thuê" : "Lưu thay đổi"}
+      saveLabel={saveLabels[editor.kind] ?? (record ? "Lưu thay đổi" : "Tạo mới")}
     >
       <div className="b2b-editor-fields" onChangeCapture={() => { void ensureSession({ userAction: true }).catch(issue => setActionError(issue instanceof Error ? issue.message : "Không thể tiếp tục sửa hồ sơ.")); }}>
         {(spaces.loading || defaultsData.loading) && <LoadingIndicator label="Đang tải dữ liệu biểu mẫu…"/>}
@@ -187,16 +192,19 @@ export function BusinessRecordEditor({ editor, data, onClose, onSaved }: { edito
         {editor.kind === "company" && (
           <>
             <AdminMediaField data={data} id="company-logo-file" name="logoFile" label="Logo doanh nghiệp" files={logoFiles} onFilesChange={files => { setLogoFiles(files); if (files.length) { setRemoveLogo(false); setUploadedLogoId(""); } }} library={logoLibrarySelection} onLibraryChange={items => { setLogoLibrarySelection(items); if (items.length) { setRemoveLogo(false); setUploadedLogoId(""); setLogoFiles([]); } }} max={1} variant="avatar" src={!removeLogo ? logoLibrarySelection[0]?.url ?? (logoMediaId === editor.record?.logoMediaId ? editor.record?.logoUrl : undefined) : undefined} fallback={editor.record?.initials ?? "DN"} removeLabel="Gỡ logo hiện tại" onRemove={() => { setRemoveLogo(true); setLogoFiles([]); setLogoLibrarySelection([]); setUploadedLogoId(""); }}/>
-            <TextField id="company-name" name="name" label="Tên doanh nghiệp" defaultValue={editor.record?.name} required maxLength={80} />
-            <TextField id="company-industry" name="industry" label="Ngành hàng" defaultValue={editor.record?.industry} maxLength={120} />
-            <TextField id="company-brand" name="brand" label="Thương hiệu" defaultValue={editor.record?.brand} maxLength={80} />
+            <TextField id="company-name" name="name" label="Tên doanh nghiệp" defaultValue={editor.record?.name} required autoFocus maxLength={80} />
             <TextField id="company-contact" name="contact" label="Người liên hệ" defaultValue={editor.record?.contact} maxLength={80} />
-            <TextField id="company-email" name="email" type="email" label="Email" defaultValue={editor.record?.email} maxLength={254} />
             <TextField id="company-phone" name="phone" type="tel" label="Điện thoại" defaultValue={editor.record?.phone} maxLength={30} />
-            <TextField id="company-owner" name="owner" label="Nhân viên phụ trách" defaultValue={editor.record?.owner} maxLength={80} />
-            <TextField id="company-tax" name="taxId" label="Mã số thuế" defaultValue={editor.record?.taxId} maxLength={30} />
-            <TextField id="company-address" name="address" label="Địa chỉ" defaultValue={editor.record?.address} maxLength={240} />
-            <TextareaField id="company-note" name="note" label="Ghi chú nội bộ" rows={3} maxLength={600} defaultValue={editor.record?.note}/>
+            <TextField id="company-email" name="email" type="email" label="Email" defaultValue={editor.record?.email} maxLength={254} />
+            <details className="b2b-more-fields" open={!!editor.record}>
+              <summary>Thông tin bổ sung <small>(không bắt buộc)</small></summary>
+              <TextField id="company-industry" name="industry" label="Ngành hàng" defaultValue={editor.record?.industry} maxLength={120} />
+              <TextField id="company-brand" name="brand" label="Thương hiệu" defaultValue={editor.record?.brand} maxLength={80} />
+              <TextField id="company-owner" name="owner" label="Nhân viên phụ trách" defaultValue={editor.record?.owner} maxLength={80} />
+              <TextField id="company-tax" name="taxId" label="Mã số thuế" defaultValue={editor.record?.taxId} maxLength={30} />
+              <TextField id="company-address" name="address" label="Địa chỉ" defaultValue={editor.record?.address} maxLength={240} />
+              <TextareaField id="company-note" name="note" label="Ghi chú nội bộ" rows={3} maxLength={600} defaultValue={editor.record?.note}/>
+            </details>
           </>
         )}
         {editor.kind === "request" && (
@@ -253,8 +261,11 @@ export function BusinessRecordEditor({ editor, data, onClose, onSaved }: { edito
               required
               defaultValue={editor.record ? vietnamDateTime(editor.record.startsAt) : vietnamDateTime(new Date(Date.now() + 3600000).toISOString())}
             />
-            <TextField id="appointment-location" name="location" label="Địa điểm" required maxLength={160} defaultValue={editor.record?.location ?? defaults?.appointmentLocation ?? "Le Grande Centre"} />
-            <TextField id="appointment-duration" name="durationMinutes" label="Thời lượng · phút" type="number" required min={15} max={240} step={1} defaultValue={editor.record?.durationMinutes ?? defaults?.appointmentMinutes ?? 60} />
+            <details className="b2b-more-fields" open={!!editor.record}>
+              <summary>Địa điểm &amp; thời lượng <small>(mặc định: {defaults?.appointmentLocation ?? "Le Grande Centre"} · {defaults?.appointmentMinutes ?? 60} phút)</small></summary>
+              <TextField id="appointment-location" name="location" label="Địa điểm" required maxLength={160} defaultValue={editor.record?.location ?? defaults?.appointmentLocation ?? "Le Grande Centre"} />
+              <TextField id="appointment-duration" name="durationMinutes" label="Thời lượng · phút" type="number" required min={15} max={240} step={1} defaultValue={editor.record?.durationMinutes ?? defaults?.appointmentMinutes ?? 60} />
+            </details>
             <p className="panel-note">Lịch hẹn không giữ mặt bằng. Hệ thống kiểm tra thời gian trùng với các lịch chưa hủy.</p>
           </>
         )}

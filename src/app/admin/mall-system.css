@@ -61,10 +61,10 @@ body:has(.legrande-admin){background:#f5f3eb}
 .legrande-admin .space-layout,.legrande-admin .records-layout{gap:24px}
 .legrande-admin .space-inspector{padding:24px}
 .legrande-admin table{font-size:13px;line-height:1.7}
-.legrande-admin table th{background:#f3f4ed;padding:14px 20px;font-size:11px;font-weight:600;color:var(--muted)}
+.legrande-admin table th{background:#f3f4ed;padding:14px 20px;font-size:12px;font-weight:600;color:var(--muted)}
 .legrande-admin table td{padding:18px 20px;border-color:var(--line);font-size:13px;white-space:normal}
 .legrande-admin table td strong{display:block;font-weight:600}
-.legrande-admin table td small{display:block;margin-top:4px;font-size:11px;color:var(--muted)}
+.legrande-admin table td small{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
 .legrande-admin table tr.selected-row{background:#edf1e7}
 .admin-pagination{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:18px 24px;border-top:1px solid var(--line);background:#fbfaf5}
 .admin-pagination-summary{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -111,8 +111,8 @@ body:has(.legrande-admin){background:#f5f3eb}
 .plan-scroll-hint,.tabs-scroll-hint,.storage-details-toggle { display:none; }
 .storage-summary { display:block;margin:10px 0 0;color:var(--ui-color-text-secondary);font-size:13px;line-height:1.6; }
 .legrande-admin .plan-slot strong,.legrande-admin .slot-area { font-size:13px; }
-.legrande-admin .slot-status,.legrande-admin .slot-dimension { font-size:11px; }
-.legrande-admin .slot-area small { font-size:11px; }
+.legrande-admin .slot-status,.legrande-admin .slot-dimension { font-size:12px; }
+.legrande-admin .slot-area small { font-size:12px; }
 @media(min-width:851px) and (max-width:1200px) {
   .legrande-admin .b2b-lease-layout { --ui-workspace-columns:minmax(0,1fr); }
 }
@@ -236,3 +236,53 @@ div.admin-session-alert > svg {
     min-block-size: 44px;
   }
 }
+
+/* Quick create (desktop) and bottom tabs (mobile) shorten the common paths. */
+.legrande-admin .admin-create{position:relative}
+.legrande-admin .admin-create-menu{position:absolute;inset:calc(100% + 6px) 0 auto auto;z-index:30;display:grid;min-width:200px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--ui-color-surface);box-shadow:var(--ui-shadow-overlay)}
+.legrande-admin .admin-create-menu button{min-height:44px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.legrande-admin .admin-create-menu button:hover,.legrande-admin .admin-create-menu button:focus-visible{background:var(--ui-admin-selected-surface)}
+/* Today queue */
+.legrande-admin .today{display:grid;gap:20px;max-width:880px}
+.legrande-admin .today-head h1{margin:0}
+.legrande-admin .today-head p{margin:6px 0 0;color:var(--muted);font-size:14px}
+.legrande-admin .today-section{border:1px solid var(--line);border-radius:12px;background:var(--ui-color-surface);overflow:hidden}
+.legrande-admin .today-section h3{margin:0;padding:14px 20px;background:var(--ui-color-surface-raised);border-bottom:1px solid var(--line);font-size:13px;font-weight:600;letter-spacing:.02em}
+.legrande-admin .today-section h3 span{margin-left:6px;color:var(--muted);font-weight:400}
+.legrande-admin .today-section ul{margin:0;padding:0;list-style:none}
+.legrande-admin .today-section li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:14px 20px}
+.legrande-admin .today-section li+li{border-top:1px solid var(--line)}
+.legrande-admin .today-section li strong{display:block;font-size:14px;overflow-wrap:anywhere}
+.legrande-admin .today-section li small{display:block;margin-top:2px;color:var(--muted);font-size:13px}
+.legrande-admin .today-empty{margin:0;padding:16px 20px;color:var(--muted);font-size:13px}
+.legrande-admin .admin-mobile-tabs{display:contents}
+.legrande-admin .admin-create-up{display:none;flex:1 1 0}
+@media(max-width:850px){
+  .legrande-admin .admin-create:not(.admin-create-up){display:none}
+  .legrande-admin .admin-create-up{display:flex}
+  .legrande-admin .admin-create-up{flex:1 1 0;min-width:64px}
+  .legrande-admin .admin-create-up>button{flex:1;min-height:44px;font-size:12px;white-space:nowrap}
+  .legrande-admin .admin-create-up .admin-create-menu{inset:auto 0 calc(100% + 8px) auto}
+  .legrande-admin .admin-mobile-tabs>button{flex:1 1 0;min-width:0;position:relative;display:grid;justify-items:center;align-content:center;gap:2px;min-height:48px;padding:4px 2px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:12px;line-height:1.15;cursor:pointer}
+  .legrande-admin .admin-mobile-tabs>button:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+  .legrande-admin .admin-mobile-tabs>button[aria-current=page]{color:var(--green);font-weight:600;background:var(--ui-admin-selected-surface)}
+  .legrande-admin .admin-mobile-tabs b{position:absolute;top:2px;right:calc(50% - 24px);min-width:16px;padding:0 4px;border-radius:8px;background:var(--gold);color:#fff;font-size:12px;line-height:16px}
+}
+@media(max-width:850px){
+  .legrande-admin .today-section li{grid-template-columns:minmax(0,1fr);gap:10px}
+  .legrande-admin .today-section li .button,.legrande-admin .today-section li button{width:100%;min-height:44px}
+  .legrande-admin .today-section li>span{justify-self:start}
+}
+/* Readable minimum for dense admin text. */
+.legrande-admin .muted,.legrande-admin .text-note,.legrande-admin .slot-status,.legrande-admin .slot-dimension,.legrande-admin .plan-legend,.legrande-admin .plan-caption{font-size:12px}
+
+/* Optional fields stay folded so creating a record is a short form. */
+.legrande-admin .b2b-more-fields{display:grid;gap:18px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--ui-color-surface-raised)}
+.legrande-admin .b2b-more-fields:not([open]){gap:0}
+.legrande-admin .b2b-more-fields summary{min-height:44px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer}
+.legrande-admin .b2b-more-fields summary small{color:var(--muted);font-weight:400;font-size:12px}
+
+/* Today row actions and states */
+.legrande-admin .today-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.legrande-admin .today-loading{margin:0;padding:16px 20px;color:var(--muted);font-size:13px}
+@media(max-width:850px){.legrande-admin .today-actions{justify-content:stretch}.legrande-admin .today-actions>*{flex:1 1 140px}}

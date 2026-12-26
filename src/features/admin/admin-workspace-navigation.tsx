@@ -3,7 +3,7 @@
 import { createContext, useContext, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { Floor } from "@/shared/admin/space-model";
 
-export type AdminView = "floors" | "spaces" | "customers" | "leads" | "requests" | "leases" | "appointments" | "media" | "settings";
+export type AdminView = "today" | "floors" | "spaces" | "customers" | "leads" | "requests" | "leases" | "appointments" | "media" | "settings";
 export type CompanyTab = "overview" | "requests" | "spaces" | "contracts";
 export type AdminRecordTarget = {
   kind: "customers" | "requests" | "leases" | "slot" | "leads" | "appointments" | "media";

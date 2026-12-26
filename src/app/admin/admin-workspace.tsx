@@ -25,6 +25,7 @@ import { AdminPagination } from "@/features/admin/admin-pagination";
 import { AdminEditor } from "@/features/admin/admin-editor";
 
 const MediaWorkspace = lazy(() => import("@/features/admin/media-workspace").then(m => ({ default: m.MediaWorkspace })));
+const TodayWorkspace = lazy(() => import("@/features/admin/today-workspace").then(m => ({ default: m.TodayWorkspace })));
 const LeadsWorkspace = lazy(() => import("@/features/admin/admin-records").then(m => ({ default: m.LeadsWorkspace })));
 const AdminSettingsWorkspace = lazy(() => import("@/features/admin/admin-records").then(m => ({ default: m.AdminSettingsWorkspace })));
 const B2BWorkspace = lazy(() => import("./b2b-workspace"));
@@ -61,7 +62,7 @@ function Status({ value }: { value: Slot["status"] }) {
   return <Badge className="slot-state-badge" data-slot-status={value} tone={tone}>{value}</Badge>;
 }
 const fmt = (value: number) => new Intl.NumberFormat("vi-VN").format(value);
-const labels: Record<AdminView, string> = { floors: "Tầng", customers: "Doanh nghiệp", requests: "Yêu cầu & giữ chỗ", leases: "Hợp đồng", appointments: "Lịch hẹn", spaces: "Căn / Mặt bằng", leads: "Khách tiềm năng", media: "Media", settings: "Cấu hình" };
+const labels: Record<AdminView, string> = { today: "Việc hôm nay", floors: "Tầng", customers: "Doanh nghiệp", requests: "Yêu cầu & giữ chỗ", leases: "Hợp đồng", appointments: "Lịch hẹn", spaces: "Căn / Mặt bằng", leads: "Khách tiềm năng", media: "Media", settings: "Cấu hình" };
 
 
 export default function AdminWorkspace() {
@@ -128,11 +129,12 @@ function AdminWorkspaceContent({ logoUrl }: { logoUrl?: string }) {
     };
   }, [leavingSession, liveSession]);
 
-  const activeScreen: AdminScreenName | null = view === "floors" || view === "spaces" || view === "requests" || view === "leases" || view === "settings" ? view : null;
+  const activeScreen: AdminScreenName | null = view === "today" ? "requests" : view === "floors" || view === "spaces" || view === "requests" || view === "leases" || view === "settings" ? view : null;
   const requestsList = workspace.lists.requests ?? {};
   const leasesList = workspace.lists.leases ?? {};
   const screenQuery = useMemo<AdminScreenQuery>(() => {
     if (view === "spaces") return { floor };
+    if (view === "today") return { page: 1, pageSize: 100, status: "awaiting" };
     if (view === "requests") return { page: Number(requestsList.page ?? 1), status: String(requestsList.status ?? "") || undefined };
     if (view === "leases") return { page: Number(leasesList.page ?? 1), query: String(leasesList.query ?? "") || undefined, companyId: String(leasesList.companyId ?? "") || undefined };
     return {};
@@ -245,7 +247,9 @@ function AdminWorkspaceContent({ logoUrl }: { logoUrl?: string }) {
     setPage: (page: number) => workspace.setListState("spaces", previous => ({ ...previous, page })),
     setPageSize: (pageSize: number) => workspace.setListState("spaces", previous => ({ ...previous, pageSize, page: 1 })) };
 
-  const primaryViews: AdminView[] = ["floors", "spaces", "customers", "leads", "requests", "appointments", "media", ...(canManageAccounts ? ["settings" as const] : [])];
+  // Ordered by daily workflow: what needs action first, reference data and system last.
+  const primaryViews: AdminView[] = ["today", "leads", "requests", "appointments", "customers", "floors", "spaces", "media", ...(canManageAccounts ? ["settings" as const] : [])];
+  const navigationGroups: Partial<Record<AdminView, string>> = { today: "Cần xử lý", leads: "Cần xử lý", requests: "Cần xử lý", appointments: "Cần xử lý", customers: "Khách hàng", floors: "Mặt bằng", spaces: "Mặt bằng", media: "Hệ thống", settings: "Hệ thống" };
   function openSpace(nextFloor: Floor, slotId?: string) {
     workspace.navigateView("spaces", { floor: nextFloor, selectedIds: slotId ? [slotId] : [] });
   }
@@ -258,7 +262,7 @@ function AdminWorkspaceContent({ logoUrl }: { logoUrl?: string }) {
   const navigation: AdminNavigationItem[] = primaryViews.map(item => ({
     id: item,
     label: labels[item],
-    group: item === "floors" || item === "spaces" ? "Mặt bằng" : item === "media" ? "Tài nguyên" : item === "settings" ? "Hệ thống" : "Kinh doanh",
+    group: navigationGroups[item],
     icon: <Icon name={item === "floors" || item === "spaces" ? "plan" : item === "settings" ? "menu" : item === "media" ? "media" : item === "appointments" ? "calendar" : item === "requests" ? "request" : item === "leases" ? "file" : "people"}/>,
     badge: item === "leads" && admin.collections?.leads ? admin.collections.leads.totalItems : undefined,
     destination: { kind: "action", onSelect: () => workspace.navigateView(item) }
@@ -282,7 +286,7 @@ function AdminWorkspaceContent({ logoUrl }: { logoUrl?: string }) {
   const action = workspace.location.action;
   const detailLabels: Record<AdminRecordTarget["kind"], string> = { customers: "Hồ sơ doanh nghiệp", requests: "Chi tiết yêu cầu & giữ chỗ", leases: "Hồ sơ thuê", leads: "Chi tiết khách tiềm năng", slot: "Hồ sơ mặt bằng", appointments: "Chi tiết lịch hẹn", media: "Chi tiết media" };
   const workflowAction = action && <AdminWorkflowAction action={action} data={admin} onMessage={setMessage}/>;
-  return <AdminWorkspaceNavigationProvider value={workspace}><LeGrandeAdminShell propertyName={admin.settings?.propertyName} logoUrl={logoUrl} navigation={navigation} activeItemId={view === "leases" ? "customers" : view} onLogout={() => { if (pending) return; setLeavingSession(true); notes.navigate(() => { void logout(); }); }} location={<Breadcrumbs label="Vị trí quản trị" items={[{ label: "Quản trị", href: "?view=floors", linkProps: { onClick: (event: React.MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); workspace.navigateView("floors"); } } }, { label: labels[view], href: `?view=${view}`, current: !record, linkProps: { onClick: (event: React.MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); workspace.closeDetail(); } } }, ...(record ? [{ label: detailLabels[record.kind], href: "#", current: true }] : [])]}/>}>
+  return <AdminWorkspaceNavigationProvider value={workspace}><LeGrandeAdminShell propertyName={admin.settings?.propertyName} logoUrl={logoUrl} navigation={navigation} activeItemId={view === "leases" ? "customers" : view} onLogout={() => { if (pending) return; setLeavingSession(true); notes.navigate(() => { void logout(); }); }} location={<Breadcrumbs label="Vị trí quản trị" items={[{ label: "Quản trị", href: "?view=today", linkProps: { onClick: (event: React.MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); workspace.navigateView("today"); } } }, { label: labels[view], href: `?view=${view}`, current: !record, linkProps: { onClick: (event: React.MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); workspace.closeDetail(); } } }, ...(record ? [{ label: detailLabels[record.kind], href: "#", current: true }] : [])]}/>}>
         <ConfirmSheet open={!!splitTarget} pending={pending} error={error ?? undefined} title="Tách mặt bằng ghép?" description={splitTarget ? `${splitTarget.group.name} sẽ trở về ${splitTarget.group.slotIds.length} slot gốc. Media liên kết nhóm chuyển về tầng ${splitTarget.group.floor}; trạng thái được giữ nguyên.` : ""} confirmLabel="Xác nhận tách" cancelLabel="Giữ nhóm" onClose={() => { if (!pending && !splitting.current) setSplitTarget(null); }} onConfirm={() => void split()} portalContainer={dialogContainer}/>
         <ConfirmDialog open={!!notes.pendingNavigation} title={leavingSession ? "Đăng xuất?" : "Có thay đổi chưa lưu"} description={leavingSession ? "Đăng xuất sẽ bỏ những thay đổi chưa lưu. Dữ liệu đã lưu vẫn được giữ trên hệ thống." : "Tiếp tục có thể bỏ các thay đổi đang sửa. Chọn Ở lại để lưu trước."} confirmLabel={leavingSession ? "Đăng xuất, bỏ thay đổi" : "Tiếp tục điều hướng"} cancelLabel="Ở lại" onClose={() => { if (!pending) { notes.stay(); setLeavingSession(false); } }} onConfirm={() => { if (!pending) notes.continue(); }} portalContainer={dialogContainer}/>
         <div ref={pageScope}>
@@ -297,6 +301,7 @@ function AdminWorkspaceContent({ logoUrl }: { logoUrl?: string }) {
         {error && <Alert tone="error">{error}<Button variant="secondary" onClick={reload}>Thử lại</Button></Alert>}
 
         <Suspense fallback={<LoadingIndicator label="Đang tải dữ liệu…" />}>
+          {view === "today" && !loading && <TodayWorkspace data={admin} onMessage={setMessage}/>}
           {(view === "customers" || view === "leases" || view === "requests" || view === "appointments") && <B2BWorkspace view={view} data={admin} mode="list" onMessage={setMessage}/>}
         </Suspense>
 
