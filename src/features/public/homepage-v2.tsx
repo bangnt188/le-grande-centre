@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { r2AssetBase } from "@/config/site";
 import { SiteFooter } from "./site-footer";
-import { usePublicLeasing, WebsiteZaloLink } from "./website-settings";
+import { PublicDataBoundary, usePublicLeasing, WebsiteZaloLink } from "./website-settings";
 import { HomeStrategicMap } from "./home-strategic-map";
 import { LeasingStatusBadge } from "./leasing-status-badge";
 import { GraduationCap, Landmark, MapPin, MessageCircle, Store } from "lucide-react";
@@ -47,11 +47,9 @@ const locationHighlights = [
 ];
 
 export default function HomePageV2() {
-  const { units, tenants } = usePublicLeasing();
-  const featuredUnits = [1, 2, 3, 4].flatMap(floor => { const unit = units.find(item => item.floorId === floor); return unit ? [unit] : []; });
   const assetBase = r2AssetBase;
   const heroSources = homepageHeroSources(assetBase);
-  return <div className={styles.page} data-homepage-version="2" data-ui-interaction-group="colors">
+  return <div className={styles.page} data-homepage-version="2" data-ui-interaction-group="colors" data-public-static-content>
     <SiteHeader/>
     <main id="main-content" tabIndex={-1}>
       <HomeScrollStory hero={<section className={styles.hero} aria-labelledby="home-title">
@@ -60,11 +58,21 @@ export default function HomePageV2() {
           <h1 id="home-title">LE GRANDE<br/>CENTRE</h1>
           <p>Điểm đến thương mại đẳng cấp tại trung tâm đô thị Sóc Trăng, kết hợp không gian thương mại – dịch vụ – văn phòng hiện đại dành cho những thương hiệu đang tìm kiếm một địa điểm kinh doanh thực tế và giàu tiềm năng phát triển.</p>
           <div className={styles.heroActions}><Link href="/mat-bang/" prefetch={true} className={styles.paperButton}>Xem mặt bằng <Arrow/></Link><Link href="/lien-he/" prefetch={true} className={styles.heroOutline}><span>Đặt lịch tham quan</span><Arrow/></Link></div>
-          <dl className={styles.heroStats} {...revealGroup({ stagger: 100, delayCap: 200 })}><div {...reveal({ preset: "fade-up", duration: 3000 })}><dt>Tầng thương mại</dt><dd>06</dd><span>Retail, F&B, văn phòng & dịch vụ</span></div><div {...reveal({ preset: "fade-up", duration: 3000 })}><dt>Phân khu công năng</dt><dd>03</dd><span>Nhiều quy mô, nhiều mô hình</span></div><div {...reveal({ preset: "fade-up", duration: 3000 })}><dt>Mặt tiền</dt><dd>02</dd><span>Kết nối nhịp sống đô thị</span></div></dl>
+          <dl className={styles.heroStats} {...revealGroup({ stagger: 100, delayCap: 200 })}><div {...reveal({ preset: "fade-up", duration: 3000 })}><dt>Tầng thương mại</dt><dd>06</dd><dd>Retail, F&B, văn phòng & dịch vụ</dd></div><div {...reveal({ preset: "fade-up", duration: 3000 })}><dt>Phân khu công năng</dt><dd>03</dd><dd>Nhiều quy mô, nhiều mô hình</dd></div><div {...reveal({ preset: "fade-up", duration: 3000 })}><dt>Mặt tiền</dt><dd>02</dd><dd>Kết nối nhịp sống đô thị</dd></div></dl>
         </div>
         <a href="#gioi-thieu" className={styles.scrollLink} aria-label="Cuộn tới giới thiệu dự án"><span>Khám phá</span><svg width="18" height="24" viewBox="0 0 18 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M9 2v18m-5-5 5 5 5-5"/></svg></a>
       </section>}>
+        <HomeSections assetBase={assetBase}/>
+      </HomeScrollStory>
+    </main>
+    <PublicDataBoundary placeholder="none"><SiteFooter/></PublicDataBoundary>
+  </div>;
+}
 
+function HomeSections({ assetBase }: { assetBase: string }) {
+  const { units, tenants } = usePublicLeasing();
+  const featuredUnits = [1, 2, 3, 4].flatMap(floor => { const unit = units.find(item => item.floorId === floor); return unit ? [unit] : []; });
+  return <>
       <section className={styles.film} aria-label="Phim giới thiệu dự án">
         <HomeProjectVideo/>
         <span>Le Grande Centre · Phim giới thiệu dự án</span>
@@ -173,8 +181,5 @@ export default function HomePageV2() {
 
       {tenants.length > 0 && <section className={styles.tenants} aria-labelledby="tenants-title"><p className={styles.tenantsEyebrow}>CÁC DOANH NGHIỆP ĐÃ VÀ ĐANG THAM GIA</p><h2 id="tenants-title">Cùng phát triển tại Le Grande Centre</h2><div className={styles.tenantLogoRail}>{tenants.map(tenant => <div className={styles.tenantLogoCard} key={tenant.id}><img src={tenant.logoUrl} alt={tenant.name} loading="lazy" decoding="async"/></div>)}</div><details className={styles.tenantDetails}><summary>Xem tất cả tenant <Arrow/></summary><div className={styles.tenantLogoGrid}>{tenants.map(tenant => <div className={styles.tenantLogoCard} key={tenant.id}><img src={tenant.logoUrl} alt={tenant.name} loading="lazy" decoding="async"/></div>)}</div></details></section>}
       <section className={styles.contact} aria-labelledby="contact-title"><img className={styles.contactImage} {...responsiveImageProps("/images/home-v2/reasons-background.webp", assetBase, "100vw")} alt="" loading="lazy" decoding="async"/><div className={styles.contactContent}><h2 id="contact-title">Đặt lịch tham quan Le Grande Centre</h2><p>Trải nghiệm không gian thực tế và tìm hiểu cơ hội kinh doanh phù hợp<br className={styles.contactBreak}/> cùng đội ngũ cho thuê của chúng tôi.</p><div className={styles.contactActions}><Link href="/lien-he/" className={styles.bookingButton} prefetch={true}>Đặt lịch ngay <Arrow/></Link><WebsiteZaloLink className={styles.zaloButton}><MessageCircle size={18} aria-hidden="true"/>Liên hệ qua Zalo</WebsiteZaloLink></div></div></section>
-      </HomeScrollStory>
-    </main>
-    <SiteFooter/>
-  </div>;
+  </>;
 }

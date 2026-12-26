@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createVideoPlaybackController } from "@mall/ui/motion";
-import { PROJECT_FILM_URL } from "./site-content";
+import { PROJECT_FILM_POSTER_URL, PROJECT_FILM_URL } from "./site-content";
 import styles from "./homepage-v2.module.css";
 
 const VISIBILITY_THRESHOLD = 0.15;
@@ -39,6 +39,7 @@ export default function HomeProjectVideo() {
       ref={videoRef}
       id={videoId}
       src={sourceAttached ? PROJECT_FILM_URL : undefined}
+      poster={PROJECT_FILM_POSTER_URL}
       muted={muted}
       loop
       playsInline

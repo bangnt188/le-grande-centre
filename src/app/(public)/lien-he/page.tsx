@@ -3,7 +3,8 @@ import { PublicPageLayout } from "@/features/public/public-page-layout";
 import { ProjectContact } from "@/features/public/project-contact";
 import { publicPageMetadata } from "@/features/public/seo-metadata";
 
-const contactFont = Inter({ subsets: ["latin", "vietnamese"], variable: "--font-inter", display: "swap" });
+// No preload: shared CSS chunks carry this face to every public route, so preloading it would fetch Inter on pages that never use it.
+const contactFont = Inter({ subsets: ["latin", "vietnamese"], variable: "--font-inter", display: "swap", preload: false });
 
 export const metadata = publicPageMetadata(
   "Liên hệ thuê mặt bằng | Le Grande Centre",

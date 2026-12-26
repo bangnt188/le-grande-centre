@@ -1,7 +1,7 @@
 {
   "generator": "node scripts/generate-responsive-images.mjs",
   "sharpVersion": "0.35.5",
-  "origin": "https://pub-d9ed63c9208840ee87c1595f4a1077de.r2.dev",
+  "origin": "https://assets.legrandecentre.vn",
   "sources": [
     {
       "key": "images/le-grande-aerial-context.webp",

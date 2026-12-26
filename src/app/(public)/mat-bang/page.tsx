@@ -13,7 +13,7 @@ export default function SpacesPage() {
   const assetBase = r2AssetBase;
   return <PublicPageLayout active="/mat-bang/" variant="project">
     <section className={styles.hero} aria-labelledby="leasing-title">
-      <img className={styles.image} src={`${assetBase}/images/leasing-hero.webp`} alt="" width={785} height={442} fetchPriority="high" decoding="async"/>
+      <img className={styles.image} src={`${assetBase}/images/leasing-hero-934991e4ade48786.webp`} alt="" width={785} height={442} fetchPriority="high" decoding="async"/>
       <div className={styles.content}>
         <p className={styles.label}>KHÁM PHÁ MẶT BẰNG</p>
         <h1 id="leasing-title" className={styles.title}>Mặt bằng<br/>cho thuê</h1>

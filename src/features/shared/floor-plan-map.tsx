@@ -57,20 +57,26 @@ export function FloorPlanMap({
         const dimensions = slot.dimensions
           ? `${slot.dimensions.width.toLocaleString("vi-VN")} × ${slot.dimensions.depth.toLocaleString("vi-VN")} m`
           : "Chưa có kích thước";
+        const area = showArea && slot.area !== undefined ? `${slot.area.toLocaleString("vi-VN")} m²` : "";
+        const status = showStatus && slot.status ? statusLabel(slot.status) : "";
+        // Spaces keep text nodes separate in the accessible name; flex layout collapses them visually.
         const label = <>
           <span className={styles.slotLabel} style={labelStyle}>
-            <strong>{slot.code}</strong>
-            {showArea && slot.area !== undefined && <span>{slot.area.toLocaleString("vi-VN")} m²</span>}
+            <strong>{slot.code}</strong>{" "}
+            {area && <><span>{area}</span>{" "}</>}
             <span className={styles.dimensions} title="Rộng × dài (tham khảo)">{dimensions}</span>
           </span>
-          {showStatus && slot.status && <span className={styles.status} data-slot-status={statusLabel(slot.status)}>{statusLabel(slot.status)}</span>}
+          {status && <>{" "}<span className={styles.status} data-slot-status={status}>{status}</span></>}
         </>;
         const common = {
           className: styles.slot,
           style: shapeStyle,
           "data-slot-status": slot.status ? statusLabel(slot.status) : undefined,
           "data-has-status": showLabels && showStatus && !!slot.status || undefined,
-          "aria-label": [slot.code, slot.area !== undefined ? `${slot.area.toLocaleString("vi-VN")} mét vuông` : "", slot.dimensions ? `Rộng ${slot.dimensions.width.toLocaleString("vi-VN")} mét, dài ${slot.dimensions.depth.toLocaleString("vi-VN")} mét, tham khảo` : dimensions, slot.status ? statusLabel(slot.status) : ""].filter(Boolean).join(", "),
+          // Visible labels lead the name (WCAG 2.5.3 label-in-name); unlabeled shapes get the spoken long form.
+          "aria-label": showLabels
+            ? [slot.code, area, slot.dimensions ? `${dimensions} (rộng × dài, tham khảo)` : dimensions, status].filter(Boolean).join(", ")
+            : [slot.code, slot.area !== undefined ? `${slot.area.toLocaleString("vi-VN")} mét vuông` : "", slot.dimensions ? `Rộng ${slot.dimensions.width.toLocaleString("vi-VN")} mét, dài ${slot.dimensions.depth.toLocaleString("vi-VN")} mét, tham khảo` : dimensions, slot.status ? statusLabel(slot.status) : ""].filter(Boolean).join(", "),
         };
 
         if (hrefForSlot) return <a key={slot.id} {...common} href={hrefForSlot(slot)} aria-current={isSelected ? "page" : undefined}>{showLabels ? label : null}</a>;

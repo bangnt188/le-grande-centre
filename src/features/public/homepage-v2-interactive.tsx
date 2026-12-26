@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LayeredScrollStory, TransitionImage } from "@mall/ui";
 import { RevealLifecycle, ScrollMotion } from "@mall/ui/motion";
 import { responsiveImageProps } from "./responsive-images";
+import { PublicDataBoundary } from "./website-settings";
 
 import styles from "./homepage-v2.module.css";
 
@@ -13,16 +14,16 @@ export function Arrow() {
 }
 
 export function HomeScrollStory({ hero, children }: { hero: ReactNode; children: ReactNode }) {
+  // The hero is static and prerendered; the surface and its motion registration mount with live data.
   return <>
-    <ScrollMotion refreshKey="homepage-v2" revealSelector={`#main-content [data-ui-layered-surface] > section:not([aria-label]):not(#phan-khu):not(#gioi-thieu):not(.${styles.location})`}/>
-    <RevealLifecycle
-      rootSelector="#main-content"
-      entranceSelector={`.${styles.hero} [data-reveal]`}
-      scrollSelector={`#gioi-thieu [data-reveal], .${styles.location} [data-reveal]`}
-    />
+    <RevealLifecycle rootSelector="#main-content" entranceSelector={`.${styles.hero} [data-reveal]`}/>
     <LayeredScrollStory className={styles.story}>
       <LayeredScrollStory.Hero>{hero}</LayeredScrollStory.Hero>
-      <LayeredScrollStory.Surface>{children}</LayeredScrollStory.Surface>
+      <PublicDataBoundary placeholder="section">
+        <ScrollMotion refreshKey="homepage-v2" revealSelector={`#main-content [data-ui-layered-surface] > section:not([aria-label]):not(#phan-khu):not(#gioi-thieu):not(.${styles.location})`}/>
+        <RevealLifecycle rootSelector="#main-content" scrollSelector={`#gioi-thieu [data-reveal], .${styles.location} [data-reveal]`}/>
+        <LayeredScrollStory.Surface>{children}</LayeredScrollStory.Surface>
+      </PublicDataBoundary>
     </LayeredScrollStory>
   </>;
 }

@@ -90,6 +90,8 @@ try {
   await viewport(1366);
   if (process.argv[3] === "--startup-only") {
     const startup = "[data-ui-loading-screen]";
+    // The homepage prerenders its hero and never shows the loader; startup behaviour lives on data-only pages.
+    const startupPage = new URL("mat-bang/", base).href;
     await send("Page.enable");
     await send("Runtime.enable");
     // Hold a genuine readiness dependency to exercise slow-asset, skip and deadline behavior.
@@ -106,7 +108,7 @@ try {
     for (const width of [1366, 390]) {
       await send("Emulation.setDeviceMetricsOverride", { width, height: width === 390 ? 844 : 900, deviceScaleFactor: 1, mobile: width === 390 });
       await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: width === 390 ? "reduce" : "no-preference" }] });
-      await send("Page.navigate", { url: base.href });
+      await send("Page.navigate", { url: startupPage });
       await waitFor(() => window.__startupDecodes?.length > 0);
       await waitFor(selector => {
         const image = document.querySelector(`${selector} img`);
@@ -147,19 +149,23 @@ try {
       console.log(`PASS startup ${width}px: real logo, full viewport, readiness/skip, no route replay, reduced motion.`);
     }
     await send("Emulation.setEmulatedMedia", { features: [] });
-    await send("Page.navigate", { url: base.href });
+    await send("Page.navigate", { url: startupPage });
     await waitFor(() => window.__startupDecodes?.length > 0);
     await escape();
     await waitFor(selector => document.querySelector(selector)?.dataset.ready === "true", startup);
-    await send("Page.navigate", { url: base.href });
+    await send("Page.navigate", { url: startupPage });
     await waitFor(() => window.__startupDecodes?.length > 0);
     await waitFor(selector => document.querySelector(selector)?.dataset.ready === "true", startup);
     console.log("PASS startup: Escape and bounded deadline release stalled assets.");
     await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: heldDecode.identifier });
-    await send("Page.navigate", { url: base.href });
+    await send("Page.navigate", { url: startupPage });
     await waitFor(selector => document.querySelector(selector)?.dataset.ready === "true" && getComputedStyle(document.querySelector(selector)).visibility === "hidden", startup);
-    assert.equal(await evaluate(() => getComputedStyle(document.querySelector("#home-title")).opacity), "1");
-    console.log("PASS startup: genuine image/font readiness releases the normal homepage.");
+    assert.equal(await evaluate(() => getComputedStyle(document.querySelector("#leasing-title")).opacity), "1");
+    console.log("PASS startup: genuine image/font readiness releases the normal page.");
+    await send("Page.navigate", { url: base.href });
+    await waitFor(() => document.readyState === "complete" && !!document.querySelector("#home-title"));
+    assert.equal(await evaluate(selector => getComputedStyle(document.querySelector(selector)).display, startup), "none", "homepage hero is covered by the loader");
+    console.log("PASS startup: prerendered homepage hero skips the loader.");
     await send("Emulation.setScriptExecutionDisabled", { value: true });
     await send("Page.navigate", { url: base.href });
     await waitFor(() => document.readyState === "complete" && !!document.querySelector("[data-public-noscript]"));
@@ -170,7 +176,7 @@ try {
     await send("Emulation.setScriptExecutionDisabled", { value: false });
     await send("Network.enable");
     await send("Network.setBlockedURLs", { urls: [new URL("_next/static/chunks/*.js", base).href] });
-    await send("Page.navigate", { url: base.href });
+    await send("Page.navigate", { url: startupPage });
     await waitFor(selector => !!document.querySelector(selector), startup);
     await waitFor(selector => getComputedStyle(document.querySelector(selector)).visibility === "hidden", startup);
     assert(await evaluate(() => document.querySelector("[data-public-data-state]").checkVisibility() && !!document.querySelector('[data-public-data-state] a')), "recovery surface missing when scripts fail");
@@ -222,9 +228,9 @@ try {
   assert.equal(await evaluate(() => location.pathname.replace(/\/$/, "")), new URL("mat-bang/", base).pathname.replace(/\/$/, ""), "slot click navigated before detail action");
   await escape();
   await waitFor(() => !document.querySelector('[role="dialog"]') && (document.activeElement?.getAttribute("aria-label") ?? "").startsWith("A.1,"));
-  await click('button[aria-label="Xem danh sách (List)"]');
+  await click('button[aria-label="List – xem danh sách"]');
   await waitFor(() => document.querySelector("#leasing-floor-content")?.dataset.view === "list");
-  assert(await evaluate(() => document.querySelectorAll('#leasing-floor-content button[aria-label*="mét vuông"]').length === 0), "map remains rendered while the list is selected");
+  assert(await evaluate(() => document.querySelectorAll('#leasing-floor-content button[aria-label^="A.1,"]').length === 0), "map remains rendered while the list is selected");
   await click('button[id="leasing-list-A.1"]');
   await waitFor(() => document.querySelector('[role="dialog"] h2')?.textContent === "Mặt bằng A.1");
   await click(`${dialog} a[href*="/mat-bang/"]`);
